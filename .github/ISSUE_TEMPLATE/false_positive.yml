@@ -1,0 +1,21 @@
+﻿name: Wrong leftover or wrong "broken" status
+description: An item that does not belong to the app, or an app marked broken that works
+labels: [false-positive]
+body:
+  - type: input
+    id: app
+    attributes:
+      label: App name and version
+    validations:
+      required: true
+  - type: textarea
+    id: item
+    attributes:
+      label: Which item is wrong?
+      description: Paste the path or registry key shown by CleanWin and its risk dot.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why does it not belong to the app?
