@@ -6,6 +6,16 @@ Uninstall apps on Windows 11 and remove what they leave behind, without breaking
 
 **[Download the latest release](https://github.com/Sciabaaa/CleanWin/releases/latest)**
 
+## Screenshots
+
+![Installed apps](docs/screenshots/01-installed-apps.png)
+
+![Leftovers with risk levels](docs/screenshots/02-leftovers.png)
+
+![Temp files](docs/screenshots/03-temp-files.png)
+
+![System Repair](docs/screenshots/04-system-repair.png)
+
 ## Features
 
 **Uninstall**
@@ -85,3 +95,4 @@ CleanWin is an independent project, not affiliated with Microsoft or with any ot
 ## License
 
 [MIT](LICENSE)
+
