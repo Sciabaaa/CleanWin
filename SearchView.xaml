@@ -1,0 +1,97 @@
+<UserControl x:Class="CleanUninstaller.SearchView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <UserControl.Resources>
+        <Style x:Key="ResultRowStyle" TargetType="DataGridRow" BasedOn="{StaticResource DarkRow}">
+            <EventSetter Event="MouseDoubleClick" Handler="Row_DoubleClick"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Border Style="{StaticResource CardShadow}"/>
+        <Border Style="{StaticResource Card}">
+            <Grid Margin="12,18,12,10">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Margin="8,0,8,10">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Search files" FontSize="24" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="StatusText" Foreground="{StaticResource MutedBrush}"
+                                   Margin="12,0,0,5" VerticalAlignment="Bottom"/>
+                    </StackPanel>
+
+                    <DockPanel Margin="0,14,0,0">
+                        <Button x:Name="RefreshButton" DockPanel.Dock="Right" Margin="8,0,0,0" Width="40" Height="38"
+                                Padding="0" Style="{StaticResource SecondaryButton}" ToolTip="Update the index"
+                                Click="Refresh_Click">
+                            <TextBlock Text="&#xE72C;" FontFamily="{StaticResource IconFont}" FontWeight="Normal"/>
+                        </Button>
+                        <TextBox x:Name="SearchBox" Height="38" Style="{StaticResource SearchBoxStyle}"
+                                 Tag="Search files and folders"
+                                 TextChanged="SearchBox_TextChanged" PreviewKeyDown="SearchBox_PreviewKeyDown"/>
+                    </DockPanel>
+                </StackPanel>
+
+                <Grid Grid.Row="1">
+                    <DataGrid x:Name="ResultsGrid" Style="{StaticResource DarkGrid}"
+                              RowStyle="{StaticResource ResultRowStyle}" RowHeight="50"
+                              SelectionMode="Single" CanUserSortColumns="False"
+                              PreviewMouseRightButtonDown="Grid_RightButtonDown"
+                              PreviewKeyDown="Grid_PreviewKeyDown">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Show in folder" Click="ShowInFolder_Click">
+                                    <MenuItem.Icon><TextBlock Text="&#xE838;" FontFamily="{StaticResource IconFont}" FontSize="15"/></MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="Copy path" Click="CopyPath_Click">
+                                    <MenuItem.Icon><TextBlock Text="&#xE8C8;" FontFamily="{StaticResource IconFont}" FontSize="15"/></MenuItem.Icon>
+                                </MenuItem>
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Name" Width="0.5*" MinWidth="220">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <DockPanel>
+                                            <Grid Width="32" Height="32" Margin="0,0,14,0">
+                                                <Border CornerRadius="8" Background="#EFEFF2">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}"
+                                                               FontSize="16" Foreground="#52525B"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <Image Source="{Binding Icon}" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                            </Grid>
+                                            <TextBlock Text="{Binding Name}" FontSize="13.5" VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding Target}"/>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTextColumn Header="Location" Binding="{Binding Location}" Width="*"
+                                                ElementStyle="{StaticResource MutedCell}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <TextBlock x:Name="EmptyText" Foreground="{StaticResource MutedBrush}" FontSize="15"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

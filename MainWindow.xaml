@@ -1,0 +1,726 @@
+<Window x:Class="CleanUninstaller.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:CleanUninstaller"
+        Title="CleanWin"
+        Width="1440" Height="860" MinWidth="1200" MinHeight="640"
+        Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
+        FontFamily="{StaticResource AppFont}" FontSize="13"
+        UseLayoutRounding="True"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.Resources>
+        <Style x:Key="ProgramRowStyle" TargetType="DataGridRow" BasedOn="{StaticResource DarkRow}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsLocked}" Value="True">
+                    <Setter Property="Opacity" Value="0.5"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- The cards of the program list: hidden while Settings is open. -->
+        <Style x:Key="ListViewPart" TargetType="Grid">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsChecked, ElementName=NavSettings}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsChecked, ElementName=NavSearch}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsChecked, ElementName=NavDebloat}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsChecked, ElementName=NavTemp}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsChecked, ElementName=NavStartup}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsChecked, ElementName=NavVault}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsChecked, ElementName=NavRepair}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="208"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="300"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Control Grid.ColumnSpan="3" Grid.RowSpan="2" Style="{StaticResource AuroraBackground}"/>
+
+        <!-- ===== Sidebar ===== -->
+        <Border Grid.RowSpan="2" Background="#CC101013" BorderBrush="#1FFFFFFF" BorderThickness="0,0,1,0">
+            <DockPanel Margin="12,24,12,16">
+                <TextBlock DockPanel.Dock="Top" Text="CleanWin" Foreground="#FFFFFF" FontSize="16"
+                           FontWeight="SemiBold" Margin="12,0,0,26"/>
+
+                <TextBlock DockPanel.Dock="Bottom" Margin="12,0" FontSize="11.5" Foreground="#85858F"
+                           TextWrapping="Wrap">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Text" Value="Guided mode. Switch to Expert in Settings for more tools."/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsChecked, ElementName=ExpertMode}" Value="True">
+                                    <Setter Property="Text" Value="Expert mode"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+
+                <StackPanel>
+                    <!-- Highlighted for the whole list, whatever filter chip is chosen -->
+                    <RadioButton x:Name="FilterAll" GroupName="Filter" IsChecked="True" Checked="Filter_Checked">
+                        <RadioButton.Style>
+                            <Style TargetType="RadioButton" BasedOn="{StaticResource NavRadio}">
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding IsChecked, ElementName=NavSettings}" Value="False"/>
+                                            <Condition Binding="{Binding IsChecked, ElementName=NavSearch}" Value="False"/>
+                                            <Condition Binding="{Binding IsChecked, ElementName=NavDebloat}" Value="False"/>
+                                            <Condition Binding="{Binding IsChecked, ElementName=NavTemp}" Value="False"/>
+                                            <Condition Binding="{Binding IsChecked, ElementName=NavStartup}" Value="False"/>
+                                            <Condition Binding="{Binding IsChecked, ElementName=NavVault}" Value="False"/>
+                                            <Condition Binding="{Binding IsChecked, ElementName=NavRepair}" Value="False"/>
+                                            <Condition Binding="{Binding IsChecked, ElementName=FilterStore}" Value="False"/>
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Tag" Value="Active"/>
+                                    </MultiDataTrigger>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding IsChecked, ElementName=NavSettings}" Value="False"/>
+                                            <Condition Binding="{Binding IsChecked, ElementName=NavSearch}" Value="False"/>
+                                            <Condition Binding="{Binding IsChecked, ElementName=NavDebloat}" Value="False"/>
+                                            <Condition Binding="{Binding IsChecked, ElementName=NavTemp}" Value="False"/>
+                                            <Condition Binding="{Binding IsChecked, ElementName=NavStartup}" Value="False"/>
+                                            <Condition Binding="{Binding IsChecked, ElementName=NavVault}" Value="False"/>
+                                            <Condition Binding="{Binding IsChecked, ElementName=NavRepair}" Value="False"/>
+                                            <Condition Binding="{Binding IsChecked, ElementName=ExpertMode}" Value="False"/>
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Tag" Value="Active"/>
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </RadioButton.Style>
+                        <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE71D;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="28"
+                                   VerticalAlignment="Center"/>
+                        <TextBlock Text="Installed Apps" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    </RadioButton>
+
+                    <RadioButton x:Name="FilterStore" GroupName="Filter" Checked="Filter_Checked">
+                        <RadioButton.Style>
+                            <Style TargetType="RadioButton" BasedOn="{StaticResource NavRadio}">
+                                <Style.Triggers>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter Property="Tag" Value="Active"/>
+                                    </Trigger>
+                                    <DataTrigger Binding="{Binding IsChecked, ElementName=ExpertMode}" Value="False">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </RadioButton.Style>
+                        <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE719;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="28"
+                                   VerticalAlignment="Center"/>
+                        <TextBlock Text="Store Apps" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    </RadioButton>
+
+                    <!-- Visibility is set by the code: Expert mode only -->
+                    <RadioButton x:Name="NavDebloat" GroupName="Filter" Visibility="Collapsed" Checked="NavDebloat_Checked">
+                        <RadioButton.Style>
+                            <Style TargetType="RadioButton" BasedOn="{StaticResource NavRadio}">
+                                <Style.Triggers>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter Property="Tag" Value="Active"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </RadioButton.Style>
+                        <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xEA99;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="28"
+                                   VerticalAlignment="Center"/>
+                        <TextBlock Text="Bloatware" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    </RadioButton>
+
+                    <RadioButton x:Name="NavSearch" GroupName="Filter" Checked="NavSearch_Checked">
+                        <RadioButton.Style>
+                            <Style TargetType="RadioButton" BasedOn="{StaticResource NavRadio}">
+                                <Style.Triggers>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter Property="Tag" Value="Active"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </RadioButton.Style>
+                        <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="28"
+                                   VerticalAlignment="Center"/>
+                        <TextBlock Text="Search files" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    </RadioButton>
+
+                    <RadioButton x:Name="NavTemp" GroupName="Filter" Checked="NavTemp_Checked">
+                        <RadioButton.Style>
+                            <Style TargetType="RadioButton" BasedOn="{StaticResource NavRadio}">
+                                <Style.Triggers>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter Property="Tag" Value="Active"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </RadioButton.Style>
+                        <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="28"
+                                   VerticalAlignment="Center"/>
+                        <TextBlock Text="Temp files" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    </RadioButton>
+
+                    <RadioButton x:Name="NavStartup" GroupName="Filter" Checked="NavStartup_Checked">
+                        <RadioButton.Style>
+                            <Style TargetType="RadioButton" BasedOn="{StaticResource NavRadio}">
+                                <Style.Triggers>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter Property="Tag" Value="Active"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </RadioButton.Style>
+                        <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE7E8;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="28"
+                                   VerticalAlignment="Center"/>
+                        <TextBlock Text="Startup" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    </RadioButton>
+
+                    <RadioButton x:Name="NavVault" GroupName="Filter" Checked="NavVault_Checked">
+                        <RadioButton.Style>
+                            <Style TargetType="RadioButton" BasedOn="{StaticResource NavRadio}">
+                                <Style.Triggers>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter Property="Tag" Value="Active"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </RadioButton.Style>
+                        <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="28"
+                                   VerticalAlignment="Center"/>
+                        <TextBlock Text="Safe Vault" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    </RadioButton>
+
+                    <RadioButton x:Name="NavRepair" GroupName="Filter" Checked="NavRepair_Checked">
+                        <RadioButton.Style>
+                            <Style TargetType="RadioButton" BasedOn="{StaticResource NavRadio}">
+                                <Style.Triggers>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter Property="Tag" Value="Active"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </RadioButton.Style>
+                        <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE90F;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="28"
+                                   VerticalAlignment="Center"/>
+                        <TextBlock Text="System Repair" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    </RadioButton>
+
+                    <RadioButton x:Name="NavSettings" GroupName="Filter">
+                        <RadioButton.Style>
+                            <Style TargetType="RadioButton" BasedOn="{StaticResource NavRadio}">
+                                <Style.Triggers>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter Property="Tag" Value="Active"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </RadioButton.Style>
+                        <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="28"
+                                   VerticalAlignment="Center"/>
+                        <TextBlock Text="Settings" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ===== List card ===== -->
+        <Grid Grid.Column="1" Margin="22,22,10,6" Style="{StaticResource ListViewPart}">
+            <Border Style="{StaticResource CardShadow}"/>
+            <Border Style="{StaticResource Card}">
+                <Grid Margin="12,18,12,10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Margin="8,0,8,10">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontSize="24" FontWeight="SemiBold">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="Installed Apps"/>
+                                        <Style.Triggers>
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding IsChecked, ElementName=FilterStore}" Value="True"/>
+                                                    <Condition Binding="{Binding IsChecked, ElementName=ExpertMode}" Value="True"/>
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter Property="Text" Value="Store Apps"/>
+                                            </MultiDataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock x:Name="CountText" Foreground="{StaticResource MutedBrush}"
+                                       Margin="12,0,0,5" VerticalAlignment="Bottom"/>
+                            <TextBlock Text="Ctrl or Shift + click to select several" FontSize="11.5"
+                                       Foreground="#8E8E93" Margin="16,0,0,5" VerticalAlignment="Bottom"/>
+                        </StackPanel>
+
+                        <DockPanel Margin="0,14,0,0">
+                            <Button x:Name="RefreshButton" DockPanel.Dock="Right" Margin="8,0,0,0" Width="40" Height="38"
+                                    Padding="0" Style="{StaticResource SecondaryButton}" ToolTip="Refresh the list"
+                                    Click="RefreshButton_Click">
+                                <TextBlock Text="&#xE72C;" FontFamily="{StaticResource IconFont}" FontWeight="Normal"/>
+                            </Button>
+                            <TextBox x:Name="SearchBox" Height="38" Style="{StaticResource SearchBoxStyle}" Tag="Search apps"
+                                     TextChanged="SearchBox_TextChanged"/>
+                        </DockPanel>
+                    </StackPanel>
+
+                    <!-- Expert filters. "Installed Apps" in the sidebar shows everything again. -->
+                    <Border Grid.Row="1">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsChecked, ElementName=FilterStore}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel x:Name="FilterBar" Orientation="Horizontal" Margin="8,0,0,8" Visibility="Collapsed">
+                            <RadioButton x:Name="FilterRemovable" Content="Standard" GroupName="Filter"
+                                         Style="{StaticResource Segment}" Checked="Filter_Checked"/>
+                            <RadioButton x:Name="FilterProtected" Content="Drivers and runtimes" GroupName="Filter"
+                                         Style="{StaticResource Segment}" Checked="Filter_Checked"/>
+                            <RadioButton x:Name="FilterBroken" Content="Broken" GroupName="Filter"
+                                         Style="{StaticResource Segment}" Checked="Filter_Checked"/>
+                        </StackPanel>
+                    </Border>
+
+                    <DataGrid x:Name="ProgramsGrid" Grid.Row="2" Style="{StaticResource DarkGrid}"
+                              RowStyle="{StaticResource ProgramRowStyle}" RowHeight="54"
+                              IsSynchronizedWithCurrentItem="False" SelectionMode="Extended"
+                              SelectionChanged="ProgramsGrid_SelectionChanged"
+                              PreviewMouseRightButtonDown="ProgramsGrid_RightButtonDown"
+                              ContextMenuOpening="ProgramsGrid_ContextMenuOpening">
+                <DataGrid.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem x:Name="MenuUninstall" Header="Uninstall" Click="UninstallButton_Click">
+                            <MenuItem.Icon><TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}" FontSize="15"/></MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem x:Name="MenuOpen" Header="Open file location" Click="OpenFolder_Click">
+                            <MenuItem.Icon><TextBlock Text="&#xE838;" FontFamily="{StaticResource IconFont}" FontSize="15"/></MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem x:Name="MenuCopyName" Header="Copy name" Click="CopyName_Click">
+                            <MenuItem.Icon><TextBlock Text="&#xE8C8;" FontFamily="{StaticResource IconFont}" FontSize="15"/></MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem x:Name="MenuCopyDetails" Header="Copy all details" Click="CopyDetails_Click">
+                            <MenuItem.Icon><TextBlock Text="&#xE8A5;" FontFamily="{StaticResource IconFont}" FontSize="15"/></MenuItem.Icon>
+                        </MenuItem>
+                        <Separator/>
+                        <MenuItem Header="Clear selection" Click="ClearSelection_Click">
+                            <MenuItem.Icon><TextBlock Text="&#xE711;" FontFamily="{StaticResource IconFont}" FontSize="15"/></MenuItem.Icon>
+                        </MenuItem>
+                    </ContextMenu>
+                </DataGrid.ContextMenu>
+
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="Name" Width="*" MinWidth="170" SortMemberPath="Name">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <DockPanel>
+                                    <Grid Width="32" Height="32" Margin="0,0,14,0">
+                                        <Border CornerRadius="8" Background="{Binding BadgeColor}">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="{Binding Initial}" Foreground="White" FontSize="14"
+                                                       FontWeight="SemiBold" HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center"/>
+                                        </Border>
+                                        <Image Source="{Binding Icon}" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                    </Grid>
+                                    <TextBlock Text="{Binding Name}" FontSize="13.5" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                                </DockPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
+                    <DataGridTextColumn Header="Publisher" Binding="{Binding Publisher}" Width="0.7*" MinWidth="90"
+                                        ElementStyle="{StaticResource MutedCell}"/>
+                    <DataGridTemplateColumn Header="" Width="92" SortMemberPath="StatusText">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Border CornerRadius="11" Padding="9,3"
+                                        HorizontalAlignment="Left" VerticalAlignment="Center">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="#FFF1D6"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding StatusText}" Value="Store">
+                                                    <Setter Property="Background" Value="#EFEFF2"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding StatusText}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding StatusGlyph}"
+                                                   FontFamily="{StaticResource IconFont}" FontSize="10"
+                                                   Foreground="#8A5300" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding StatusText}" FontSize="11" Margin="4,0,0,0">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="#8A5300"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding StatusText}" Value="Store">
+                                                            <Setter Property="Foreground" Value="#52525B"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
+                    <DataGridTextColumn x:Name="VersionColumn" Header="Version" Binding="{Binding Version}"
+                                        Width="104" ElementStyle="{StaticResource MutedCell}"/>
+                    <DataGridTextColumn Header="Date" Binding="{Binding InstallDate}"
+                                        Width="96" ElementStyle="{StaticResource MutedCell}"/>
+                    <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" SortMemberPath="SizeKb"
+                                        Width="76" ElementStyle="{StaticResource MutedCell}"/>
+                </DataGrid.Columns>
+                    </DataGrid>
+
+                    <TextBlock x:Name="NoMatchText" Grid.Row="2" Text="No apps match your search"
+                               Visibility="Collapsed" Foreground="{StaticResource MutedBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ===== Details card ===== -->
+        <Grid Grid.Column="2" Margin="10,22,20,6" Style="{StaticResource ListViewPart}">
+            <Border Style="{StaticResource CardShadow}"/>
+            <Border Style="{StaticResource Card}">
+                <Grid>
+                    <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Text="&#xE71D;" FontFamily="{StaticResource IconFont}" FontSize="30"
+                                   Foreground="#C4C4CA" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Select an app to see its details" Margin="0,12,0,0"
+                                   Foreground="{StaticResource MutedBrush}"/>
+                    </StackPanel>
+
+                <ScrollViewer x:Name="MultiPanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="18,30,18,20">
+                        <TextBlock x:Name="MultiTitle" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   TextAlignment="Center"/>
+                        <TextBlock x:Name="MultiNote" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                                   TextAlignment="Center" Margin="0,6,0,0"/>
+                        <Button x:Name="MultiButton" Height="40" Padding="0" Margin="0,22,0,0"
+                                Style="{StaticResource PrimaryButton}" Click="UninstallButton_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}"
+                                           FontWeight="Normal" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBlock x:Name="MultiLabel" Text="Uninstall"/>
+                            </StackPanel>
+                        </Button>
+                        <Border Style="{StaticResource InfoCard}" Margin="0,18,0,0" Padding="14,12">
+                            <TextBlock x:Name="MultiNames" TextWrapping="Wrap" LineHeight="22" FontSize="12"/>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <ScrollViewer x:Name="DetailsPanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="18,30,18,20">
+                        <Grid Width="72" Height="72">
+                            <Border x:Name="DetBadge" CornerRadius="16">
+                                <TextBlock x:Name="DetInitial" Foreground="White" FontSize="30" FontWeight="SemiBold"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <Image x:Name="DetIcon" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        </Grid>
+                        <TextBlock x:Name="DetName" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   TextAlignment="Center" Margin="0,16,0,0"/>
+                        <TextBlock x:Name="DetPublisher" Foreground="{StaticResource MutedBrush}"
+                                   TextWrapping="Wrap" TextAlignment="Center" Margin="0,4,0,0"/>
+
+                        <Button x:Name="UninstallButton" Height="40" Padding="0" Margin="0,22,0,0"
+                                Style="{StaticResource PrimaryButton}" Click="UninstallButton_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}"
+                                           FontWeight="Normal" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBlock x:Name="UninstallLabel" Text="Uninstall"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="OpenFolderButton" Height="40" Padding="0" Margin="0,8,0,0"
+                                Style="{StaticResource SecondaryButton}" ToolTipService.ShowOnDisabled="True"
+                                Click="OpenFolder_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE838;" FontFamily="{StaticResource IconFont}"
+                                           FontWeight="Normal" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBlock Text="Open file location"/>
+                            </StackPanel>
+                        </Button>
+
+                        <Border x:Name="NoticeBox" Visibility="Collapsed" Margin="0,14,0,0" Padding="12,10"
+                                CornerRadius="8" Background="#FFF4E0">
+                            <TextBlock x:Name="NoticeText" TextWrapping="Wrap" Foreground="#7A4B00" FontSize="12"/>
+                        </Border>
+
+                        <Border Style="{StaticResource InfoCard}" Margin="0,18,0,0">
+                            <StackPanel>
+                                <DockPanel Margin="0,11">
+                                    <TextBlock Text="Publisher" Style="{StaticResource LabelText}"/>
+                                    <TextBlock x:Name="DetCompany" Style="{StaticResource ValueText}"/>
+                                </DockPanel>
+                                <Border Style="{StaticResource Divider}"/>
+                                <DockPanel Margin="0,11">
+                                    <TextBlock Text="Version" Style="{StaticResource LabelText}"/>
+                                    <TextBlock x:Name="DetVersion" Style="{StaticResource ValueText}"/>
+                                </DockPanel>
+                                <Border Style="{StaticResource Divider}"/>
+                                <DockPanel Margin="0,11">
+                                    <TextBlock Text="Size" Style="{StaticResource LabelText}"/>
+                                    <TextBlock x:Name="DetSize" Style="{StaticResource ValueText}"/>
+                                </DockPanel>
+                                <Border Style="{StaticResource Divider}"/>
+                                <DockPanel Margin="0,11">
+                                    <TextBlock Text="Installed on" Style="{StaticResource LabelText}"/>
+                                    <TextBlock x:Name="DetInstalled" Style="{StaticResource ValueText}"/>
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border x:Name="TechnicalPanel" Visibility="Collapsed" Style="{StaticResource InfoCard}"
+                                Margin="0,10,0,0">
+                            <StackPanel Margin="0,12">
+                                <TextBlock Text="Registered for" Style="{StaticResource LabelText}"/>
+                                <TextBox x:Name="DetSource" Style="{StaticResource CopyableText}"/>
+                                <TextBlock Text="Install folder" Style="{StaticResource LabelText}" Margin="0,10,0,0"/>
+                                <TextBox x:Name="DetFolder" Style="{StaticResource CopyableText}"/>
+                                <TextBlock Text="Registry key" Style="{StaticResource LabelText}" Margin="0,10,0,0"/>
+                                <TextBox x:Name="DetRegistry" Style="{StaticResource CopyableText}"/>
+                                <TextBlock Text="Uninstall command" Style="{StaticResource LabelText}"
+                                           Margin="0,10,0,0"/>
+                                <TextBox x:Name="DetCommand" Style="{StaticResource CopyableText}"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ===== Search files ===== -->
+        <local:SearchView x:Name="SearchPanel" Grid.Column="1" Grid.ColumnSpan="2" Margin="22,22,20,6">
+            <local:SearchView.Style>
+                <Style TargetType="local:SearchView">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsChecked, ElementName=NavSearch}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </local:SearchView.Style>
+        </local:SearchView>
+
+        <!-- ===== Bloatware and Safe Vault ===== -->
+        <local:DebloatView x:Name="DebloatPanel" Grid.Column="1" Grid.ColumnSpan="2" Margin="22,22,20,6">
+            <local:DebloatView.Style>
+                <Style TargetType="local:DebloatView">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsChecked, ElementName=NavDebloat}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </local:DebloatView.Style>
+        </local:DebloatView>
+
+        <local:TempView x:Name="TempPanel" Grid.Column="1" Grid.ColumnSpan="2" Margin="22,22,20,6">
+            <local:TempView.Style>
+                <Style TargetType="local:TempView">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsChecked, ElementName=NavTemp}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </local:TempView.Style>
+        </local:TempView>
+
+        <local:StartupView x:Name="StartupPanel" Grid.Column="1" Grid.ColumnSpan="2" Margin="22,22,20,6">
+            <local:StartupView.Style>
+                <Style TargetType="local:StartupView">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsChecked, ElementName=NavStartup}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </local:StartupView.Style>
+        </local:StartupView>
+
+        <local:QuarantineView x:Name="VaultPanel" Grid.Column="1" Grid.ColumnSpan="2" Margin="22,22,20,6">
+            <local:QuarantineView.Style>
+                <Style TargetType="local:QuarantineView">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsChecked, ElementName=NavVault}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </local:QuarantineView.Style>
+        </local:QuarantineView>
+
+        <local:SystemRepairView x:Name="RepairPanel" Grid.Column="1" Grid.ColumnSpan="2" Margin="22,22,20,6">
+            <local:SystemRepairView.Style>
+                <Style TargetType="local:SystemRepairView">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsChecked, ElementName=NavRepair}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </local:SystemRepairView.Style>
+        </local:SystemRepairView>
+
+        <!-- ===== Settings ===== -->
+        <Grid Grid.Column="1" Grid.ColumnSpan="2" Margin="22,22,20,6">
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsChecked, ElementName=NavSettings}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Grid.Style>
+            <Border Style="{StaticResource CardShadow}"/>
+            <Border Style="{StaticResource Card}">
+                <StackPanel Margin="32,28" MaxWidth="620" HorizontalAlignment="Left">
+                    <TextBlock Text="Settings" FontSize="24" FontWeight="SemiBold"/>
+
+                    <TextBlock Text="Mode" FontSize="15" FontWeight="SemiBold" Margin="0,28,0,0"/>
+                    <TextBlock Margin="0,4,0,12" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                               Text="Guided protects drivers, runtimes and locked components. Expert adds Store apps, broken apps, bloatware removal and technical details. Your choice is remembered."/>
+                    <Border Background="#F4F4F5" CornerRadius="10" Padding="4" HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="GuidedMode" Content="Guided" GroupName="Mode" IsChecked="True"
+                                         Style="{StaticResource Segment}" Checked="Mode_Checked"/>
+                            <RadioButton x:Name="ExpertMode" Content="Expert" GroupName="Mode" Margin="0"
+                                         Style="{StaticResource Segment}" Checked="Mode_Checked"/>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="Safe Vault" FontSize="15" FontWeight="SemiBold" Margin="0,28,0,0"/>
+                    <TextBlock Margin="0,4,0,12" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                               Text="How long removed leftovers are kept before being deleted for good. This also applies to items already in the vault."/>
+                    <Border Background="#F4F4F5" CornerRadius="10" Padding="4" HorizontalAlignment="Left">
+                        <StackPanel x:Name="VaultDaysPanel" Orientation="Horizontal">
+                            <RadioButton Content="7 days" Tag="7" GroupName="VaultDays"
+                                         Style="{StaticResource Segment}" Checked="VaultDays_Checked"/>
+                            <RadioButton Content="14 days" Tag="14" GroupName="VaultDays"
+                                         Style="{StaticResource Segment}" Checked="VaultDays_Checked"/>
+                            <RadioButton Content="30 days" Tag="30" GroupName="VaultDays"
+                                         Style="{StaticResource Segment}" Checked="VaultDays_Checked"/>
+                            <RadioButton Content="90 days" Tag="90" GroupName="VaultDays" Margin="0"
+                                         Style="{StaticResource Segment}" Checked="VaultDays_Checked"/>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="File search" FontSize="15" FontWeight="SemiBold" Margin="0,28,0,0"/>
+                    <TextBlock Margin="0,4,0,12" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                               Text="How much of this PC Search files looks through, and how much power it may use. Medium is recommended."/>
+                    <Border Background="#F4F4F5" CornerRadius="10" Padding="4" HorizontalAlignment="Left">
+                        <StackPanel x:Name="SearchPresetPanel" Orientation="Horizontal">
+                            <RadioButton Content="Light" Tag="Light" GroupName="SearchPreset"
+                                         Style="{StaticResource Segment}" Checked="SearchPreset_Checked"/>
+                            <RadioButton Content="Medium" Tag="Medium" GroupName="SearchPreset"
+                                         Style="{StaticResource Segment}" Checked="SearchPreset_Checked"/>
+                            <RadioButton Content="Heavy" Tag="Heavy" GroupName="SearchPreset" Margin="0"
+                                         Style="{StaticResource Segment}" Checked="SearchPreset_Checked"/>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock x:Name="SearchPresetNote" Margin="0,10,0,0" Foreground="{StaticResource MutedBrush}"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ===== Status bar ===== -->
+        <Grid Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="22,0,20,4">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="2"/>
+                <RowDefinition Height="32"/>
+            </Grid.RowDefinitions>
+            <ProgressBar x:Name="BusyBar" IsIndeterminate="True" Visibility="Hidden"
+                         Foreground="#FFFFFF" Background="Transparent" BorderThickness="0"/>
+            <DockPanel Grid.Row="1" Margin="4,0">
+                <Button x:Name="StopWaitingButton" DockPanel.Dock="Right" Content="Stop waiting" Height="26"
+                        Padding="12,0" FontSize="12" Visibility="Collapsed"
+                        Style="{StaticResource SecondaryButton}" Click="StopWaiting_Click"/>
+                <Button x:Name="SkipButton" DockPanel.Dock="Right" Content="Skip this one" Height="26"
+                        Margin="0,0,8,0" Padding="12,0" FontSize="12" Visibility="Collapsed"
+                        Style="{StaticResource SecondaryButton}" Click="Skip_Click"/>
+                <TextBlock x:Name="StatusText" VerticalAlignment="Center" FontSize="12"
+                           TextTrimming="CharacterEllipsis" Foreground="#B4B4BC"/>
+            </DockPanel>
+        </Grid>
+    </Grid>
+</Window>

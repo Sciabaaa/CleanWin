@@ -1,0 +1,124 @@
+<UserControl x:Class="CleanUninstaller.StartupView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid>
+        <Border Style="{StaticResource CardShadow}"/>
+        <Border Style="{StaticResource Card}">
+            <Grid Margin="12,18,12,10">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Margin="8,0,8,10">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Startup" FontSize="24" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="StatusText" Foreground="{StaticResource MutedBrush}"
+                                   Margin="12,0,0,5" VerticalAlignment="Bottom"/>
+                    </StackPanel>
+                    <TextBlock x:Name="InfoText" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Foreground="{StaticResource MutedBrush}"/>
+
+                    <DockPanel Margin="0,14,0,0">
+                        <Button DockPanel.Dock="Right" Margin="8,0,0,0" Width="40" Height="38" Padding="0"
+                                Style="{StaticResource SecondaryButton}" ToolTip="Read the list again"
+                                Click="Refresh_Click">
+                            <TextBlock Text="&#xE72C;" FontFamily="{StaticResource IconFont}" FontWeight="Normal"/>
+                        </Button>
+                        <TextBox x:Name="SearchBox" Height="38" Style="{StaticResource SearchBoxStyle}"
+                                 Tag="Search startup items" TextChanged="SearchBox_TextChanged"/>
+                    </DockPanel>
+                </StackPanel>
+
+                <DockPanel Grid.Row="1" Margin="8,0,0,8">
+                    <StackPanel x:Name="ServiceTools" DockPanel.Dock="Right" Orientation="Horizontal"
+                                Margin="0,0,8,0" Visibility="Collapsed">
+                        <Button x:Name="SafePresetButton" Content="Switch off all Safe" Height="34" Padding="14,0"
+                                Style="{StaticResource SecondaryButton}" Click="SafePreset_Click"
+                                ToolTip="Preset: sets every green (1 · Safe) service to Manual"/>
+                        <Button x:Name="SelOffButton" Content="Switch off" Height="34" Padding="14,0" Margin="8,0,0,0"
+                                Style="{StaticResource SecondaryButton}" Click="SelOff_Click" IsEnabled="False"/>
+                        <Button x:Name="SelOnButton" Content="Switch on" Height="34" Padding="14,0" Margin="8,0,0,0"
+                                Style="{StaticResource SecondaryButton}" Click="SelOn_Click" IsEnabled="False"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="TabApps" Content="Apps" GroupName="StartupTab" IsChecked="True"
+                                     Style="{StaticResource Segment}" Checked="Tab_Checked"/>
+                        <RadioButton x:Name="TabServices" Content="Services" GroupName="StartupTab"
+                                     Style="{StaticResource Segment}" Checked="Tab_Checked"/>
+                    </StackPanel>
+                </DockPanel>
+
+                <Grid Grid.Row="2">
+                    <DataGrid x:Name="ItemsGrid" Style="{StaticResource DarkGrid}" RowHeight="54"
+                              SelectionMode="Extended" CanUserSortColumns="False"
+                              SelectionChanged="ItemsGrid_SelectionChanged">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="On" Width="56">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding Enabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                  IsEnabled="{Binding CanChange}" ToolTip="{Binding ToolTipText}"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                  Click="Toggle_Click"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Risk" Width="64">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Ellipse Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center"
+ Fill="{Binding RiskColor}" ToolTip="{Binding Reason}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Name" Width="*" MinWidth="260">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <DockPanel VerticalAlignment="Center">
+                                            <Grid Width="30" Height="30" Margin="0,0,12,0">
+                                                <Border CornerRadius="8" Background="#EFEFF2">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}"
+                                                               FontSize="15" Foreground="#52525B"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <Image Source="{Binding Icon}" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                            </Grid>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                                                           ToolTip="{Binding Name}"/>
+                                                <TextBlock Text="{Binding Summary}" TextTrimming="CharacterEllipsis"
+                                                           ToolTip="{Binding Summary}" FontSize="12" Margin="0,2,0,0"
+                                                           Foreground="{StaticResource MutedBrush}"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTextColumn x:Name="LastColumn" Header="Source" Binding="{Binding RightText}"
+                                                Width="230" ElementStyle="{StaticResource MutedCell}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <TextBlock x:Name="EmptyText" Foreground="{StaticResource MutedBrush}" FontSize="15"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

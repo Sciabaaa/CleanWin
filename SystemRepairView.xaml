@@ -1,0 +1,112 @@
+<UserControl x:Class="CleanUninstaller.SystemRepairView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid>
+        <Border Style="{StaticResource CardShadow}"/>
+        <Border Style="{StaticResource Card}">
+            <Grid Margin="12,18,12,14">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Margin="8,0,8,10">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="System Repair" FontSize="24" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="StatusText" Foreground="{StaticResource MutedBrush}"
+                                   Margin="12,0,0,5" VerticalAlignment="Bottom"/>
+                    </StackPanel>
+                    <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"
+                               Text="Checks the health of Windows with its own tools: disks, update services, system errors, DISM, SFC and CHKDSK. Your files are not touched. It can take several minutes: keep the PC on and do not run other heavy jobs."/>
+                    <ProgressBar x:Name="TotalBar" Height="6" Margin="0,10,0,0" Minimum="0" Maximum="1" Value="0"
+                                 Visibility="Collapsed"/>
+                </StackPanel>
+
+                <Grid Grid.Row="1">
+                    <DataGrid x:Name="ItemsGrid" Style="{StaticResource DarkGrid}" RowHeight="62"
+                              SelectionMode="Single" CanUserSortColumns="False">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="" Width="56">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding Selected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                  Click="Check_Click"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="State" Width="64">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Ellipse Width="14" Height="14" HorizontalAlignment="Center"
+                                                 VerticalAlignment="Center" Fill="{Binding StateColor}"
+                                                 ToolTip="{Binding StateText}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Check" Width="*" MinWidth="300">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Description}" TextTrimming="CharacterEllipsis"
+                                                       ToolTip="{Binding Description}" FontSize="12" Margin="0,2,0,0"
+                                                       Foreground="{StaticResource MutedBrush}"/>
+                                            <TextBlock Text="{Binding Info}" TextWrapping="Wrap" MaxHeight="34"
+                                                       ToolTip="{Binding Info}" FontSize="12" Margin="0,2,0,0"
+                                                       Foreground="{Binding StateColor}"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Result" Width="110">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding StateText}" VerticalAlignment="Center"
+                                                   Foreground="{StaticResource MutedBrush}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Time" Width="80">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding TimeText}" VerticalAlignment="Center"
+                                                   Foreground="{StaticResource MutedBrush}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+
+                <DockPanel Grid.Row="2" Margin="8,12,8,0">
+                    <Button x:Name="StartButton" DockPanel.Dock="Right" Content="Start check" Height="38" Padding="22,0"
+                            Style="{StaticResource PrimaryButton}" Click="Start_Click"/>
+                    <Button x:Name="LogButton" DockPanel.Dock="Right" Margin="0,0,8,0" Content="Copy log" Height="38"
+                            Padding="16,0" Style="{StaticResource SecondaryButton}" Click="Log_Click"/>
+                    <Button x:Name="ResetButton" DockPanel.Dock="Right" Margin="0,0,8,0" Content="Reset Windows Update"
+                            Height="38" Padding="16,0" Style="{StaticResource SecondaryButton}" Click="Reset_Click"
+                            ToolTip="Stops the update services and renames their cache folders. Nothing is deleted."/>
+                    <Button x:Name="AllButton" DockPanel.Dock="Left" Content="Clear selection" Height="38" Padding="16,0"
+                            Style="{StaticResource SecondaryButton}" Click="All_Click"/>
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" Margin="16,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="Passes of SFC:" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="PassBox" Width="56" Margin="8,0,0,0" SelectedIndex="1">
+                            <ComboBoxItem Content="1"/>
+                            <ComboBoxItem Content="2"/>
+                            <ComboBoxItem Content="3"/>
+                        </ComboBox>
+                    </StackPanel>
+                    <TextBlock x:Name="TotalText" VerticalAlignment="Center" HorizontalAlignment="Right"
+                               Margin="0,0,16,0" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                </DockPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

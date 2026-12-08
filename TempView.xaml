@@ -1,0 +1,83 @@
+<UserControl x:Class="CleanUninstaller.TempView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid>
+        <Border Style="{StaticResource CardShadow}"/>
+        <Border Style="{StaticResource Card}">
+            <Grid Margin="12,18,12,14">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Margin="8,0,8,10">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Temp files" FontSize="24" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="StatusText" Foreground="{StaticResource MutedBrush}"
+                                   Margin="12,0,0,5" VerticalAlignment="Bottom"/>
+                    </StackPanel>
+                    <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"
+                               Text="Removes temporary files, caches, logs and crash dumps. Your documents, passwords, history and settings are not touched. Files in use are skipped. Removed files do not go to the Safe Vault."/>
+                </StackPanel>
+
+                <Grid Grid.Row="1">
+                    <DataGrid x:Name="ItemsGrid" Style="{StaticResource DarkGrid}" RowHeight="54"
+                              SelectionMode="Single" CanUserSortColumns="False">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="" Width="56">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding Selected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                  Click="Check_Click"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Risk" Width="64">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Ellipse Width="14" Height="14" HorizontalAlignment="Center"
+                                                 VerticalAlignment="Center" Fill="{Binding RiskColor}"
+                                                 ToolTip="{Binding RiskTip}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="Name" Width="*" MinWidth="260">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Description}" TextTrimming="CharacterEllipsis"
+                                                       ToolTip="{Binding Description}" FontSize="12" Margin="0,2,0,0"
+                                                       Foreground="{StaticResource MutedBrush}"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" Width="120"
+                                                ElementStyle="{StaticResource MutedCell}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+
+                <DockPanel Grid.Row="2" Margin="8,12,8,0">
+                    <Button x:Name="CleanButton" DockPanel.Dock="Right" Content="Clean" Height="38" Padding="22,0"
+                            Style="{StaticResource PrimaryButton}" Click="Clean_Click"/>
+                    <Button DockPanel.Dock="Right" Margin="0,0,8,0" Width="40" Height="38" Padding="0"
+                            Style="{StaticResource SecondaryButton}" ToolTip="Measure again" Click="Rescan_Click">
+                        <TextBlock Text="&#xE72C;" FontFamily="{StaticResource IconFont}" FontWeight="Normal"/>
+                    </Button>
+                    <Button x:Name="AllButton" DockPanel.Dock="Left" Content="Select all" Height="38" Padding="16,0"
+                            Style="{StaticResource SecondaryButton}" Click="All_Click"/>
+                    <TextBlock x:Name="TotalText" VerticalAlignment="Center" HorizontalAlignment="Right"
+                               Margin="0,0,16,0" Foreground="{StaticResource MutedBrush}"/>
+                </DockPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>
