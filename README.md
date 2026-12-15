@@ -1,6 +1,6 @@
 ﻿# CleanWin
 
-Uninstall apps on Windows 11 and remove what they leave behind, without breaking the system.
+Uninstall apps on Windows 11 and remove what they leave behind, without breaking the system. Also installs and updates apps, limits Windows telemetry, cleans temporary files and checks the health of the PC.
 
 ![Release](https://img.shields.io/github/v/release/Sciabaaa/CleanWin) ![License](https://img.shields.io/github/license/Sciabaaa/CleanWin) ![Platform](https://img.shields.io/badge/platform-Windows%2011-0078D4) ![.NET](https://img.shields.io/badge/.NET-10-512BD4)
 
@@ -37,7 +37,7 @@ Uninstall apps on Windows 11 and remove what they leave behind, without breaking
 **Privacy**
 - 32 switches that limit what Windows and Edge collect and suggest, each with a risk dot and the list of what it changes
 - Three presets: Essential (green only), Balanced (green and yellow), Strict (everything)
-- Nothing is removed from Windows and security features are not touched; switching off puts back the previous settings
+- Nothing is removed from Windows and security features (Defender, Windows Update) are not touched; switching off puts back the previous settings, and "Undo CleanWin changes" reverts everything the page changed
 
 **More tools**
 - Install & Update: install and update apps with winget, from a catalog of over 600 popular apps grouped by category, or a search of the whole winget source; a full-window screen shows each installation with download progress, a live network and disk graph, winget's messages, the programs at work and the files that change, and the queue; Installed Apps shows which apps can be updated
@@ -70,7 +70,7 @@ Nothing disappears in Guided mode: what needs Expert mode is shown with a lock a
 
 ## Requirements
 
-Windows 11 and an administrator account (the app asks for permission at startup).
+Windows 11 and an administrator account (the app asks for permission at startup). Install & Update needs winget (App Installer), which comes with Windows 11.
 
 ## Install
 
@@ -84,6 +84,8 @@ Windows 11 and an administrator account (the app asks for permission at startup)
 - Changes to services, firewall rules and PATH are complete only after a restart
 - Store apps and bloatware cannot be restored from the Safe Vault (reinstall them from the Store)
 - The search for leftovers is by name: false positives are possible, which is why nothing risky is preselected
+- Privacy: a Windows update can put some settings back (the switch shows off again: turn it on again); some effects appear only after signing out or restarting; with some switches Windows or Edge may say "managed by your organization". Uninstalling CleanWin does not undo the privacy switches: use "Undo CleanWin changes" first
+- Install & Update depends on winget: a few installers (for example Chrome) can fail or be slow for reasons outside CleanWin
 - Some antivirus tools may flag unsigned programs that delete files and registry keys
 
 ## Warning
