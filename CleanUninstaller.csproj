@@ -7,10 +7,15 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Version>1.7.0</Version>
+    <Version>1.8.0</Version>
     <Product>CleanWin</Product>
     <AssemblyName>CleanWin</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Logos of the apps in "Install & Update", built into the app: nothing is downloaded to show them -->
+    <Resource Include="Icons\*.png" />
+  </ItemGroup>
 
 </Project>

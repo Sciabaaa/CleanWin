@@ -118,7 +118,7 @@ public partial class SystemRepairView : UserControl
         _log.Clear();
         var passes = PassBox.SelectedIndex + 1;
         var ctx = new RepairContext { SfcPasses = passes, LogText = _log };
-        ctx.Log("System Repair started: " + Words.Count(chosen.Count, "check", "checks") + ", up to "
+        ctx.Log("Repair started: " + Words.Count(chosen.Count, "check", "checks") + ", up to "
                 + Words.Count(passes, "SFC pass", "SFC passes"));
 
         StartButton.Content = "Stop";
@@ -172,7 +172,7 @@ public partial class SystemRepairView : UserControl
         RepairEngine.Busy = false;
         TotalBar.Visibility = Visibility.Collapsed;
         StatusText.Text = "";
-        ctx.Log("System Repair ended.");
+        ctx.Log("Repair ended.");
         UpdateTotal();
 
         ShowSummary(chosen, stopped);

@@ -37,8 +37,10 @@ public partial class StartupView : UserControl
         _loading = true;
 
         var expert = AppSettings.Current.ExpertMode;
-        // Services only in Expert mode.
-        TabServices.Visibility = expert ? Visibility.Visible : Visibility.Collapsed;
+        // Services can be opened only in Expert mode: in Guided the tab is there, but locked.
+        TabServices.IsEnabled = expert;
+        TabServices.ToolTip = expert ? null : "Expert mode only. Switch to Expert in Settings.";
+        ServicesLock.Visibility = expert ? Visibility.Collapsed : Visibility.Visible;
         if (!expert && TabServices.IsChecked == true) TabApps.IsChecked = true;
         ItemsGrid.ItemsSource = null;
         EmptyText.Text = "Reading the startup items...";
@@ -61,7 +63,7 @@ public partial class StartupView : UserControl
         _appsView = new ListCollectionView(_apps) { Filter = Match };
         _servicesView = new ListCollectionView(_services) { Filter = Match };
         TabApps.Content = "Apps (" + _apps.Count + ")";
-        TabServices.Content = "Services (" + _services.Count + ")";
+        ServicesLabel.Text = "Services (" + _services.Count + ")";
         ShowTab();
     }
 

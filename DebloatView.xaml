@@ -77,7 +77,7 @@
             </DataGrid>
 
             <TextBlock x:Name="EmptyText" FontSize="15" Foreground="{StaticResource MutedBrush}"
-                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24,0" TextWrapping="Wrap" TextAlignment="Center"/>
         </Grid>
 
 

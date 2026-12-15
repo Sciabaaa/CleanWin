@@ -74,6 +74,20 @@ public sealed class InstalledProgram : INotifyPropertyChanged
     private ImageSource? _icon;
     public ImageSource? Icon { get => _icon; set { _icon = value; Changed(); } }
 
+    // ----- Updates, known once winget has answered -----
+
+    private string _updateId = "", _update = "";
+    public string UpdateId => _updateId;
+    public bool HasUpdate => _update.Length > 0;
+    public string UpdateText => HasUpdate ? "Update to " + _update : "";
+    public void SetUpdate(string wingetId, string version)
+    {
+        if (wingetId == _updateId && version == _update) return;
+        _updateId = wingetId;
+        _update = version;
+        Changed();
+    }
+
     // Only used by the interface.
     public string Initial => Name.Length > 0 ? char.ToUpperInvariant(Name[0]).ToString() : "?";
     public string BadgeColor => Palette.BadgeFor(Name);

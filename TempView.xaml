@@ -14,7 +14,7 @@
 
                 <StackPanel Margin="8,0,8,10">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Temp files" FontSize="24" FontWeight="SemiBold"/>
+                        <TextBlock Text="Cleanup" FontSize="24" FontWeight="SemiBold"/>
                         <TextBlock x:Name="StatusText" Foreground="{StaticResource MutedBrush}"
                                    Margin="12,0,0,5" VerticalAlignment="Bottom"/>
                     </StackPanel>

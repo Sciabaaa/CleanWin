@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
 using System.Windows.Media;
 
 namespace CleanUninstaller;
@@ -131,8 +130,7 @@ internal static partial class StoreApps
         var (code, output, error) = PowerShell(DebloatScript);
         if (code != 0) throw new IOException("Windows could not list the apps. " + FirstLine(error));
 
-        var packages = JsonSerializer.Deserialize<List<Package>>(output.Trim('﻿', ' ', '\r', '\n'))
-                       ?? new List<Package>();
+        var packages = ReadList(output);
         var rows = new List<DebloatRow>();
         foreach (var package in packages)
         {

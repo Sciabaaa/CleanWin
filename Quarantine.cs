@@ -332,10 +332,23 @@ public static class Quarantine
     // ---------- Restore, delete, expire ----------
 
     // Returns the number of items that could not be restored (they stay in quarantine).
-    public static int Restore(QuarantineSession session)
+    public static int Restore(QuarantineSession session) => Restore(session, session.Items);
+
+    // Only the chosen items; the others stay in the vault.
+    public static int Restore(QuarantineSession session, IReadOnlyCollection<QuarantineItem> chosen)
     {
+        // A file cannot come back alone if its folder is in the vault too: the folder comes back with it,
+        // otherwise the new folder made for the file would later be in the way of the old one.
+        var wanted = new HashSet<QuarantineItem>(chosen);
+        foreach (var folder in session.Items.Where(f => f.IsFolder && f.Stored.Length > 0))
+        {
+            if (chosen.Any(i => i.Stored.Length > 0
+                    && i.Original.StartsWith(folder.Original + @"\", StringComparison.OrdinalIgnoreCase)))
+                wanted.Add(folder);
+        }
+
         var failed = 0;
-        foreach (var item in Enumerable.Reverse(session.Items).ToList())
+        foreach (var item in Enumerable.Reverse(session.Items).Where(wanted.Contains).ToList())
         {
             try
             {
@@ -372,6 +385,7 @@ public static class Quarantine
                     Directory.CreateDirectory(Path.GetDirectoryName(item.Original)!);
                     if (item.IsFolder) Directory.Move(item.Stored, item.Original);
                     else File.Move(item.Stored, item.Original);
+                    RemoveEmptyHolders(Path.GetDirectoryName(item.Stored)!);
                 }
                 session.Items.Remove(item);
                 Save(session);
@@ -385,12 +399,73 @@ public static class Quarantine
         return failed;
     }
 
+    // Deletes for good only the chosen items.
+    public static void Delete(QuarantineSession session, IReadOnlyCollection<QuarantineItem> chosen)
+    {
+        foreach (var item in chosen.Where(session.Items.Contains).ToList())
+        {
+            if (item.Stored.Length > 0 && IsStoredHere(item.Stored))
+            {
+                var slot = Path.GetDirectoryName(item.Stored)!;
+                if (Directory.Exists(slot)) Directory.Delete(slot, recursive: true);
+                RemoveEmptyHolders(slot);
+            }
+            session.Items.Remove(item);
+            Save(session);
+        }
+        if (session.Items.Count == 0) Delete(session);
+    }
+
+    // After an item is restored or deleted its holder is empty, and so may be the folders
+    // of its removal above it (<vault>\<removal>\files\<slot>): none of them is left behind.
+    private static void RemoveEmptyHolders(string slot)
+    {
+        try
+        {
+            var folder = slot;
+            for (var level = 0; level < 3 && folder is not null; level++, folder = Path.GetDirectoryName(folder))
+            {
+                if (Path.GetFileName(folder) == AdminFolderName) return;
+                if (!Directory.Exists(folder)) continue;
+                if (Directory.EnumerateFileSystemEntries(folder).Any()) return;
+                Directory.Delete(folder);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // An empty folder left in the vault does no harm.
+        }
+    }
+
+    // Size on disk of what is kept for one item; -1 when it is only a note (registry, task...).
+    public static long ItemKb(QuarantineItem item)
+    {
+        if (item.Stored.Length == 0) return -1;
+        try
+        {
+            var slot = new DirectoryInfo(Path.GetDirectoryName(item.Stored)!);
+            if (!slot.Exists) return -1;
+            var options = new EnumerationOptions
+            {
+                RecurseSubdirectories = true,
+                IgnoreInaccessible = true,
+                AttributesToSkip = FileAttributes.ReparsePoint,
+            };
+            return slot.EnumerateFiles("*", options).Sum(f => f.Length) / 1024;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return -1;
+        }
+    }
+
     public static void Delete(QuarantineSession session)
     {
         foreach (var item in session.Items.Where(i => i.Stored.Length > 0 && IsStoredHere(i.Stored)))
         {
             var slot = Path.GetDirectoryName(item.Stored)!;
             if (Directory.Exists(slot)) Directory.Delete(slot, recursive: true);
+            RemoveEmptyHolders(slot);
         }
         var folder = Path.Combine(Index, Path.GetFileName(session.Id));
         if (session.Id.Length > 0 && Directory.Exists(folder)) Directory.Delete(folder, recursive: true);

@@ -67,8 +67,8 @@ public partial class MainWindow : Window
     private bool _storeRead;      // the Store apps have arrived (or could not be read)
 
     private bool Expert => ExpertMode?.IsChecked == true;
-    // Nothing of ours is running. System Repair counts too: an uninstall must not start in the middle of a repair.
-    private bool Idle => _waiting is null && !_checking && !_batch && !RepairEngine.Busy;
+    // Nothing of ours is running. System Repair and Get Apps count too: no uninstall in the middle of them.
+    private bool Idle => _waiting is null && !_checking && !_batch && !RepairEngine.Busy && !WingetEngine.Busy;
 
     // The selected apps that are on screen, in the order shown. Nothing hidden is ever acted on.
     private List<InstalledProgram> Chosen()
@@ -88,8 +88,19 @@ public partial class MainWindow : Window
         _timer.Tick += Timer_Tick;
         Closing += (_, e) =>
         {
+            if (GetPanel.IsRunning)
+            {
+                if (!ThemedDialog.Ask(this, "Apps are being installed",
+                        "Closing now stops the installer that is running, and the app could be left broken.",
+                        "Close anyway", "Keep it open", DialogKind.Warning))
+                {
+                    e.Cancel = true;
+                    return;
+                }
+                GetPanel.Stop();
+            }
             if (!RepairPanel.IsRunning) return;
-            if (!ThemedDialog.Ask(this, "System Repair is running",
+            if (!ThemedDialog.Ask(this, "Repair is running",
                     "A check is still running. Closing now stops it. Windows' own tools can be stopped safely, but the check will have to start again.",
                     "Close anyway", "Keep it open", DialogKind.Warning))
                 e.Cancel = true;
@@ -104,8 +115,26 @@ public partial class MainWindow : Window
             SetStatus(DefaultStatus);
             _ = LoadStoreAsync();
             _timer.Start();
+            GetPanel.Read += () =>
+            {
+                ApplyUpdates();
+                UpdateDetails();
+            };
+            _ = GetPanel.CheckAsync(); // in the background: the list does not wait for it
             DebloatPanel.CanStart = () => Idle;
-            RepairPanel.CanStart = () => _waiting is null && !_checking && !_batch;
+            TempPanel.CanStart = () => Idle;
+            RepairPanel.CanStart = () => _waiting is null && !_checking && !_batch && !WingetEngine.Busy;
+            GetPanel.CanStart = () => Idle;
+            GetPanel.Screen = InstallScreen;
+            InstallScreen.StopAfterAsked += () => { if (InstallScreen.Removing) StopWaiting_Click(this, new RoutedEventArgs()); };
+            InstallScreen.ForceStopAsked += () => { if (InstallScreen.Removing) StopWaiting(); };
+            GetPanel.FindIcon = name => _all.FirstOrDefault(p =>
+                p.Icon is not null && p.Name.Trim().Equals(name.Trim(), StringComparison.OrdinalIgnoreCase))?.Icon;
+            GetPanel.Changed += () =>
+            {
+                LoadPrograms();
+                _ = LoadStoreAsync();
+            };
             DebloatPanel.Removed += () =>
             {
                 LoadPrograms();
@@ -158,6 +187,7 @@ public partial class MainWindow : Window
         ProgramsGrid.SelectedItems.Clear();
         foreach (var p in _all.Where(p => selectedIds.Contains(p.Id) && IsShown(p))) ProgramsGrid.SelectedItems.Add(p);
 
+        ApplyUpdates();
         UpdateCount();
         UpdateDetails();
         _ = CompleteDetailsAsync(_all, ++_loadNumber);
@@ -266,14 +296,15 @@ public partial class MainWindow : Window
         NoMatchText.Visibility = _view.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    // Both modes show the same sections: in Guided the Expert-only ones are locked (Store and Bloatware
+    // do that in the XAML), never removed. Only the technical details of an app are hidden.
     private void ApplyMode()
     {
-        var technical = Expert ? Visibility.Visible : Visibility.Collapsed;
         foreach (var p in _all) p.ExpertView = Expert;
-        FilterBar.Visibility = technical;
-        NavDebloat.Visibility = technical;
-        TechnicalPanel.Visibility = technical;
-        VersionColumn.Visibility = technical;
+        FilterBar.IsEnabled = Expert;
+        foreach (var chip in FilterBar.Children.OfType<RadioButton>())
+            chip.ToolTip = Expert ? null : "Expert mode only. Switch to Expert in Settings.";
+        TechnicalPanel.Visibility = Expert ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void Mode_Checked(object sender, RoutedEventArgs e)
@@ -298,7 +329,7 @@ public partial class MainWindow : Window
     private static string SearchNote(string preset) => preset switch
     {
         "Light" => "Your user folder, Program Files and ProgramData, without cache folders. One thread at low priority. "
-                   + "It indexes when you first open Search files; the refresh button updates it.",
+                   + "It indexes when you first open Find Files; the refresh button updates it.",
         "Heavy" => "Every file on every drive, with all processor cores. It indexes as soon as the app starts and "
                    + "updates itself when it is over 10 minutes old. It uses the most memory (roughly 100 MB per million files).",
         _ => "Every drive except Windows system folders. About half of your processor, at low priority. It indexes "
@@ -367,12 +398,46 @@ public partial class MainWindow : Window
 
     private void NavDebloat_Checked(object sender, RoutedEventArgs e) => DebloatPanel.Opened();
 
+    private void NavGet_Checked(object sender, RoutedEventArgs e) => GetPanel.Opened();
+
+    private void NavPrivacy_Checked(object sender, RoutedEventArgs e) => PrivacyPanel.Opened();
+
     private void NavRepair_Checked(object sender, RoutedEventArgs e) => RepairPanel.Opened();
 
     private void RefreshButton_Click(object sender, RoutedEventArgs e)
     {
         LoadPrograms();
         _ = LoadStoreAsync();
+        _ = GetPanel.CheckAsync();
+    }
+
+    // ---------- Updates (winget, see Get Apps) ----------
+
+    // Puts on each app of the list the newer version winget offers, if any.
+    private void ApplyUpdates()
+    {
+        var names = _all.GroupBy(p => p.Name.Trim(), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
+        foreach (var p in _all)
+        {
+            var (id, available) = GetPanel.Lookup(p.Name, p.Version, names[p.Name.Trim()] == 1);
+            p.SetUpdate(id, available);
+        }
+    }
+
+    // The link next to a version: the update runs in Get Apps, where its progress is shown.
+    private async void Update_Click(object sender, RoutedEventArgs e)
+    {
+        var link = (FrameworkElement)sender;
+        if ((link.Tag ?? link.DataContext) is not InstalledProgram p || !p.HasUpdate) return;
+        if (!Idle)
+        {
+            ThemedDialog.Notify(this, "Another job is running",
+                "Wait until it has finished, then update.", DialogKind.Info);
+            return;
+        }
+        NavGet.IsChecked = true;
+        await GetPanel.UpdateAsync(p.UpdateId);
     }
 
     // ---------- Details ----------
@@ -403,6 +468,10 @@ public partial class MainWindow : Window
         DetIcon.Source = p.Icon;
         DetCompany.Text = Or(p.Publisher);
         DetVersion.Text = Or(p.Version);
+        DetUpdate.Content = p.UpdateText;
+        DetUpdate.Tag = p;
+        DetUpdate.Visibility = p.HasUpdate ? Visibility.Visible : Visibility.Collapsed;
+        DetCurrent.Visibility = !p.HasUpdate && p.UpdateId.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         DetSize.Text = Or(p.SizeText);
         DetInstalled.Text = Or(p.InstallDate);
 
@@ -439,7 +508,7 @@ public partial class MainWindow : Window
         MultiNames.Text = Lines(chosen.Select(x => x.Name).ToList(), 15);
 
         var left = chosen.Count(x => !IsEligible(x));
-        MultiNote.Text = left == 0 ? "They are uninstalled automatically, one after the other."
+        MultiNote.Text = left == 0 ? "They are uninstalled one after the other, silently where possible."
             : Words.Count(left, "app", "apps") + " cannot be uninstalled now and will be left out.";
     }
 
@@ -614,8 +683,14 @@ public partial class MainWindow : Window
     {
         if (RepairEngine.Busy)
         {
-            ThemedDialog.Notify(this, "System Repair is running",
-                "Wait until the check in System Repair is finished, then uninstall.", DialogKind.Info);
+            ThemedDialog.Notify(this, "Repair is running",
+                "Wait until the check in Repair is finished, then uninstall.", DialogKind.Info);
+            return;
+        }
+        if (WingetEngine.Busy)
+        {
+            ThemedDialog.Notify(this, "Apps are being installed",
+                "Wait until Install & Update has finished, then uninstall.", DialogKind.Info);
             return;
         }
         var chosen = Chosen();
@@ -637,9 +712,12 @@ public partial class MainWindow : Window
         }
 
         var launcher = ProgramFolders.LauncherName(p);
+        var silent = SilentUninstall.Plan(p) is not null;
         var message = launcher.Length > 0
             ? "This app is removed through " + launcher + ". Confirm the removal in its window."
-            : "The app's own uninstaller will start. If the app is running, it is closed first.";
+            : silent
+                ? "It is uninstalled here in CleanWin, without other windows. If the app is running, it is closed first."
+                : "This app's uninstaller has no silent way, so its own window opens. If the app is running, it is closed first.";
 
         var kind = DialogKind.Question;
         if (p.IsProtected) // only reachable in Expert mode
@@ -650,7 +728,51 @@ public partial class MainWindow : Window
 
         if (!ThemedDialog.Ask(this, "Uninstall " + p.Name + "?", message, "Uninstall", "Cancel", kind)) return;
 
-        StartUninstaller(p, Expert, silent: false);
+        await UninstallOneAsync(p, silent);
+    }
+
+    // One app: the screen covers the window until the uninstaller has done its part.
+    private async Task UninstallOneAsync(InstalledProgram p, bool silent)
+    {
+        InstallScreen.BeginRemoval(new[] { p });
+        ShowRemoval(p, silent);
+        var watch = StartUninstaller(p, Expert, silent);
+        if (watch is null)
+        {
+            InstallScreen.Dismiss();
+            return;
+        }
+
+        var closedFor = 0;
+        var gaveUp = false;
+        while (!watch.Outcome.Task.IsCompleted)
+        {
+            await Task.WhenAny(watch.Outcome.Task, Task.Delay(1000));
+            var running = watch.Tree?.IsRunning();
+            if (_checking || _waiting != watch) continue; // being finished, or no longer waited for
+
+            // A silent uninstaller that ends and leaves the app there has failed without saying it.
+            closedFor = silent && running == false && UninstallRunner.EntryExists(p) ? closedFor + 1 : 0;
+            if (closedFor >= SecondsAfterExit)
+            {
+                gaveUp = true;
+                StopWaiting();
+            }
+        }
+        InstallScreen.Dismiss();
+
+        if (gaveUp && ThemedDialog.Ask(this, p.Name + " was not removed",
+                "Its silent uninstaller ended without removing it. Open the app's own uninstaller, with its windows?",
+                "Open it", "Not now", DialogKind.Warning) && CanUninstall(p))
+            StartUninstaller(p, Expert, silent: false);
+    }
+
+    private void ShowRemoval(InstalledProgram p, bool silent)
+    {
+        var plan = silent ? SilentUninstall.Plan(p) : null;
+        InstallScreen.StartRemoval(p, silent,
+            p.IsStoreApp ? "Remove-AppxPackage " + p.Name
+            : plan is { } quiet ? quiet.Exe + " " + quiet.Args : p.UninstallCommand);
     }
 
     // Starts the app's own uninstaller and begins watching it. null: it could not start.
@@ -721,6 +843,7 @@ public partial class MainWindow : Window
         _batch = true;
         _stopBatch = false;
         UpdateButtons();
+        InstallScreen.BeginRemoval(queue);
         try
         {
             for (var i = 0; i < queue.Count; i++)
@@ -733,6 +856,7 @@ public partial class MainWindow : Window
                 }
 
                 var done = await UninstallOneOfSeveralAsync(queue[i], i + 1, queue.Count, expert);
+                InstallScreen.DoneRemoval(queue[i], done, _problems.TryGetValue(queue[i].Name, out var why) ? why : "");
                 (done ? removed : notRemoved).Add(queue[i].Name);
             }
             while (_checking) await Task.Delay(100); // a search may still be running
@@ -746,9 +870,11 @@ public partial class MainWindow : Window
             if (_scans.Count > 0)
             {
                 SetStatus("Searching for leftovers...");
+                InstallScreen.SearchingLeftovers();
                 await Task.WhenAll(_scans.ToArray()); // each one handles its own errors
                 _scans.Clear();
             }
+            InstallScreen.Dismiss();
             stopped = _stopBatch;
             _batch = false;
             _stopBatch = false;
@@ -850,9 +976,14 @@ public partial class MainWindow : Window
             _problems[p.Name] = "its uninstaller is no longer there";
             return false;
         }
-        if (p.IsStoreApp) return await RemoveStoreAppAsync(p);
+        if (p.IsStoreApp)
+        {
+            ShowRemoval(p, silent: true);
+            return await RemoveStoreAppAsync(p);
+        }
 
         var silent = SilentUninstall.Plan(p) is not null;
+        ShowRemoval(p, silent);
         var watch = StartUninstaller(p, expert, silent);
         if (watch is null) return false;
 
@@ -901,7 +1032,10 @@ public partial class MainWindow : Window
                 + "This cannot be restored from the Safe Vault.",
                 "Uninstall", "Cancel", DialogKind.Warning)) return;
 
+        InstallScreen.BeginRemoval(new[] { p });
+        ShowRemoval(p, silent: true);
         await RemoveStoreAppAsync(p);
+        InstallScreen.Dismiss();
     }
 
     // true if the app was removed.
@@ -916,12 +1050,14 @@ public partial class MainWindow : Window
             var error = await Task.Run(() => StoreApps.Remove(p));
             if (error.Length > 0)
             {
+                if (!_batch) InstallScreen.Dismiss();
                 SetStatus(error);
                 if (_batch) _problems[p.Name] = error;
                 else ThemedDialog.Notify(this, "The app was not removed", p.Name + "\n\n" + error, DialogKind.Error);
                 return false;
             }
             removed = true;
+            InstallScreen.Removed(p);
 
             SetStatus("Searching for what " + p.Name + " left behind...");
             await LoadStoreAsync();
@@ -929,10 +1065,15 @@ public partial class MainWindow : Window
             var residues = await Task.Run(() => ResidueScanner.ScanStoreApp(p, installed));
             SetStatus(DefaultStatus);
             if (_batch) _collected.Add((p.Name, residues));
-            else ResultWindow.Present(this, p, residues, expert: true);
+            else
+            {
+                InstallScreen.Dismiss();
+                ResultWindow.Present(this, p, residues, expert: true);
+            }
         }
         catch (Exception ex)
         {
+            if (!_batch) InstallScreen.Dismiss();
             SetStatus("The removal failed: " + ex.Message);
             if (_batch) _problems[p.Name] = ex.Message;
             else ThemedDialog.Notify(this, "The removal failed", ex.Message, DialogKind.Error);
@@ -1026,7 +1167,7 @@ public partial class MainWindow : Window
         {
             // With several apps nothing is given up automatically: the next uninstaller must not
             // start while this one may still be running.
-            if (!_batch && _waiting is not null && DateTime.UtcNow - _waiting.Started > MaxWait) StopWaiting();
+            if (!_batch && _waiting is not null && DateTime.UtcNow - _waiting.Started > (InstallScreen.Removing ? MaxSilent : MaxWait)) StopWaiting();
             return;
         }
 
@@ -1060,6 +1201,7 @@ public partial class MainWindow : Window
     {
         var p = watch.Program;
         LoadPrograms(); // it leaves the list at once
+        InstallScreen.Removed(p);
         SetStatus(p.Name + " was uninstalled. Searching for leftovers...");
 
         // A short moment for the uninstaller to close: at most 3 seconds, none if it already has.
@@ -1084,6 +1226,8 @@ public partial class MainWindow : Window
         LoadPrograms();
         if (WasUpdated(watch)) return false; // the new version may have appeared during the search
         SetStatus(DefaultStatus);
+        // Another app may be on the screen: one given up earlier can finish meanwhile.
+        if (_waiting is null) InstallScreen.Dismiss();
         ResultWindow.Present(this, p, residues, Expert);
         return true;
     }

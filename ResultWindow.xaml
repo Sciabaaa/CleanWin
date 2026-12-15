@@ -29,16 +29,20 @@
             </StackPanel>
         </DockPanel>
 
-        <StackPanel x:Name="FilterBar" Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,6">
-            <RadioButton Content="All" GroupName="Kind" IsChecked="True"
-                         Style="{StaticResource Segment}" Checked="Filter_Checked"/>
-            <RadioButton x:Name="FilterFiles" Content="Files and folders" GroupName="Kind"
-                         Style="{StaticResource Segment}" Checked="Filter_Checked"/>
-            <RadioButton x:Name="FilterRegistry" Content="Registry" GroupName="Kind"
-                         Style="{StaticResource Segment}" Checked="Filter_Checked"/>
-            <RadioButton x:Name="FilterStartup" Content="Startup, services and tasks" GroupName="Kind"
-                         Style="{StaticResource Segment}" Checked="Filter_Checked"/>
-        </StackPanel>
+        <DockPanel Grid.Row="1" Margin="0,0,0,6">
+            <Button x:Name="SelectAllButton" DockPanel.Dock="Right" Content="Select all" Margin="12,0,6,0"
+                    VerticalAlignment="Center" Style="{StaticResource LinkButton}" Click="SelectAll_Click"/>
+            <StackPanel x:Name="FilterBar" Orientation="Horizontal">
+                <RadioButton Content="All" GroupName="Kind" IsChecked="True"
+                             Style="{StaticResource Segment}" Checked="Filter_Checked"/>
+                <RadioButton x:Name="FilterFiles" Content="Files and folders" GroupName="Kind"
+                             Style="{StaticResource Segment}" Checked="Filter_Checked"/>
+                <RadioButton x:Name="FilterRegistry" Content="Registry" GroupName="Kind"
+                             Style="{StaticResource Segment}" Checked="Filter_Checked"/>
+                <RadioButton x:Name="FilterStartup" Content="Startup, services and tasks" GroupName="Kind"
+                             Style="{StaticResource Segment}" Checked="Filter_Checked"/>
+            </StackPanel>
+        </DockPanel>
 
         <Grid Grid.Row="2">
             <DataGrid x:Name="ResiduesGrid" Style="{StaticResource DarkGrid}" RowHeight="50">

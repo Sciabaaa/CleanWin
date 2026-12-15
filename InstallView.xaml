@@ -1,0 +1,306 @@
+<UserControl x:Class="CleanUninstaller.InstallView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:CleanUninstaller">
+
+    <UserControl.Resources>
+        <Style x:Key="Small" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#9A9AA4"/>
+        </Style>
+        <Style x:Key="Figure" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style x:Key="Track" TargetType="Border">
+            <Setter Property="Height" Value="6"/>
+            <Setter Property="CornerRadius" Value="3"/>
+            <Setter Property="Background" Value="#26FFFFFF"/>
+            <Setter Property="ClipToBounds" Value="True"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+        </Style>
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="Width" Value="120"/>
+            <Setter Property="Margin" Value="0,0,0,7"/>
+        </Style>
+
+        <!-- One app of the queue -->
+        <DataTemplate x:Key="QueueRow">
+            <DockPanel Margin="0,0,0,10">
+                <Grid Width="30" Height="30" Margin="0,0,10,0">
+                    <Border CornerRadius="8" Background="{Binding App.BadgeColor}" Visibility="{Binding App.LetterVisibility}">
+                        <TextBlock Text="{Binding App.Initial}" Foreground="White" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <Image Source="{Binding App.Icon}" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Grid>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding App.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding State}" FontSize="11.5" Foreground="{Binding StateColor}"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+            </DockPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <!-- ===== The whole window ===== -->
+        <Grid x:Name="Full" Visibility="Collapsed" Background="{StaticResource BgBrush}"
+              KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle"
+              KeyboardNavigation.DirectionalNavigation="Cycle">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- The banner of the app being installed, with the figures -->
+            <Grid Height="244" ClipToBounds="True">
+                <Rectangle x:Name="Banner"/>
+                <Image x:Name="Watermark" Width="340" Height="340" Opacity="0.10" HorizontalAlignment="Left"
+                       VerticalAlignment="Center" Margin="260,0,0,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+
+                <Grid Margin="32,20,28,18">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="500"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                        <TextBlock x:Name="Kicker" Style="{StaticResource Small}" Foreground="#E6FFFFFF" Margin="0,0,0,14"/>
+                        <DockPanel>
+                            <Grid Width="88" Height="88" Margin="0,0,18,0">
+                                <Border x:Name="Letter" CornerRadius="20" Background="#26FFFFFF">
+                                    <TextBlock x:Name="LetterText" Foreground="White" FontSize="36" FontWeight="SemiBold"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <Image x:Name="Logo" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            </Grid>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="Title" Foreground="White" FontSize="32" FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="Maker" Foreground="#CCFFFFFF" FontSize="13.5"
+                                           TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <!-- The stopwatches -->
+                        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                            <StackPanel x:Name="AppTime" MinWidth="106">
+                                <TextBlock Text="THIS APP" Style="{StaticResource Small}" Foreground="#B3FFFFFF"/>
+                                <TextBlock x:Name="AppClock" Style="{StaticResource Figure}" FontSize="22"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="TOTAL" Style="{StaticResource Small}" Foreground="#B3FFFFFF"/>
+                                <TextBlock x:Name="TotalClock" Style="{StaticResource Figure}" FontSize="22"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <DockPanel Grid.Column="1">
+                        <DockPanel DockPanel.Dock="Top">
+                            <Button x:Name="HideButton" DockPanel.Dock="Right" Content="Hide" Height="30" Padding="16,0"
+                                    VerticalAlignment="Top" ToolTip="Keep using CleanWin while it installs"
+                                    Style="{StaticResource SecondaryButton}" Click="Hide_Click"/>
+                            <StackPanel Orientation="Horizontal">
+                                <StackPanel x:Name="FilesStat" Width="160" Visibility="Collapsed">
+                                    <TextBlock Text="FILES REMOVED" Style="{StaticResource Small}"/>
+                                    <TextBlock x:Name="FilesText" Style="{StaticResource Figure}"/>
+                                </StackPanel>
+                                <StackPanel x:Name="NetworkStat" Width="120">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Rectangle Width="8" Height="8" Fill="#3BA3FF" Margin="0,0,6,0"/>
+                                        <TextBlock Text="NETWORK" Style="{StaticResource Small}"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="NetworkText" Style="{StaticResource Figure}"/>
+                                </StackPanel>
+                                <StackPanel x:Name="PeakStat" Width="120">
+                                    <TextBlock Text="PEAK" Style="{StaticResource Small}"/>
+                                    <TextBlock x:Name="PeakText" Style="{StaticResource Figure}"/>
+                                </StackPanel>
+                                <StackPanel Width="120">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Rectangle Width="10" Height="3" Fill="#5CD66F" Margin="0,0,6,0"/>
+                                        <TextBlock Text="DISK WRITE" Style="{StaticResource Small}"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="DiskText" Style="{StaticResource Figure}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <StackPanel DockPanel.Dock="Bottom">
+                            <DockPanel Margin="0,8,0,0">
+                                <TextBlock x:Name="DownloadAmount" DockPanel.Dock="Right" Foreground="White"/>
+                                <TextBlock x:Name="DownloadLabel" Foreground="White"/>
+                            </DockPanel>
+                            <Border x:Name="DownloadTrack" Style="{StaticResource Track}">
+                                <Border x:Name="DownloadFill" CornerRadius="3" Background="#3BA3FF" HorizontalAlignment="Left"/>
+                            </Border>
+                            <DockPanel Margin="0,8,0,0">
+                                <TextBlock x:Name="InstallAmount" DockPanel.Dock="Right" Foreground="White"/>
+                                <TextBlock x:Name="InstallLabel" Foreground="White"/>
+                            </DockPanel>
+                            <Border x:Name="InstallTrack" Style="{StaticResource Track}">
+                                <Border x:Name="InstallFill" CornerRadius="3" Background="#5CD66F" HorizontalAlignment="Left"/>
+                            </Border>
+                        </StackPanel>
+
+                        <local:SpeedGraph x:Name="Graph" Margin="0,8,0,0" ClipToBounds="True"/>
+                    </DockPanel>
+                </Grid>
+            </Grid>
+
+            <!-- ===== Details and queue ===== -->
+            <Grid Grid.Row="1" Margin="22,16,22,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3*"/>
+                    <ColumnDefinition Width="2*"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,7,0">
+                    <Grid Margin="20,14,20,16">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <TextBlock x:Name="AboutText" TextTrimming="CharacterEllipsis" Margin="0,0,0,6"
+                                   ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,12,0">
+                                <DockPanel><TextBlock x:Name="Label1" Style="{StaticResource Label}" Text="Version"/><TextBlock x:Name="VersionText" TextTrimming="CharacterEllipsis"/></DockPanel>
+                                <DockPanel><TextBlock x:Name="Label2" Style="{StaticResource Label}" Text="winget ID"/><TextBlock x:Name="IdText" TextTrimming="CharacterEllipsis"/></DockPanel>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <DockPanel><TextBlock x:Name="Label3" Style="{StaticResource Label}" Text="Downloaded from"/><TextBlock x:Name="FromText" TextTrimming="CharacterEllipsis"/></DockPanel>
+                                <DockPanel><TextBlock x:Name="Label4" Style="{StaticResource Label}" Text="Download left"/><TextBlock x:Name="LeftText"/></DockPanel>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- The programs doing the work, right now -->
+                        <StackPanel Grid.Row="2" Margin="0,4,0,8">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Width="90" TextAlignment="Right" Text="DISK" Style="{StaticResource Small}"/>
+                                <TextBlock DockPanel.Dock="Right" Width="80" TextAlignment="Right" Text="MEMORY" Style="{StaticResource Small}"/>
+                                <TextBlock DockPanel.Dock="Right" Width="50" TextAlignment="Right" Text="CPU" Style="{StaticResource Small}"/>
+                                <TextBlock x:Name="ActivityText" Style="{StaticResource Small}" Text="RUNNING NOW" TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                            <ScrollViewer Height="54" VerticalScrollBarVisibility="Auto" Focusable="False">
+                                <ItemsControl x:Name="ProcessList" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="0,1,0,0">
+                                                <TextBlock DockPanel.Dock="Right" Width="90" TextAlignment="Right" Text="{Binding Disk}"/>
+                                                <TextBlock DockPanel.Dock="Right" Width="80" TextAlignment="Right" Text="{Binding Memory}"/>
+                                                <TextBlock DockPanel.Dock="Right" Width="50" TextAlignment="Right" Text="{Binding Cpu}"/>
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                            <Border x:Name="Hint" Background="#FFF1D6" CornerRadius="8" Padding="10,6" Margin="0,6,0,0"
+                                    Visibility="Collapsed">
+                                <TextBlock x:Name="HintText" Foreground="#8A5300" TextWrapping="Wrap" FontSize="12"/>
+                            </Border>
+                        </StackPanel>
+
+                        <DockPanel Grid.Row="3" Margin="0,0,0,6">
+                            <Button x:Name="CopyLogButton" DockPanel.Dock="Right" Content="Copy log" Click="CopyLog_Click"
+                                    Style="{StaticResource LinkButton}"/>
+                            <TextBlock Text="Live activity" FontSize="15" FontWeight="SemiBold"/>
+                        </DockPanel>
+
+                        <!-- winget's messages, the programs it starts and the files that change -->
+                        <Border Grid.Row="4" Background="#0B0B0D" CornerRadius="10" Padding="4,8">
+                            <ListBox x:Name="LogList" Background="Transparent" BorderThickness="0" Focusable="False"
+                                     FontFamily="Cascadia Mono, Consolas" FontSize="12"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     ScrollViewer.ScrollChanged="Log_Scrolled">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="Focusable" Value="False"/>
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <ContentPresenter/>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="6,1">
+                                            <TextBlock DockPanel.Dock="Left" Width="48" Text="{Binding Time}" Foreground="#5F5F69"/>
+                                            <TextBlock DockPanel.Dock="Left" Width="76" Text="{Binding Tag}" Foreground="{Binding Color}"
+                                                       FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding Text}" Foreground="#D6D6DE" TextWrapping="Wrap"/>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Column="1" Style="{StaticResource Card}" Margin="7,0,0,0">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,16">
+                        <StackPanel>
+                            <TextBlock x:Name="NextTitle" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                            <TextBlock x:Name="NextEmpty" Text="Nothing else in the queue" Margin="0,0,0,14"
+                                       Foreground="{StaticResource MutedBrush}"/>
+                            <ItemsControl x:Name="NextList" ItemTemplate="{StaticResource QueueRow}" Focusable="False"/>
+                            <TextBlock x:Name="DoneTitle" FontSize="15" FontWeight="SemiBold" Margin="0,6,0,10"/>
+                            <ItemsControl x:Name="DoneList" ItemTemplate="{StaticResource QueueRow}" Focusable="False"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+
+            <!-- ===== The buttons ===== -->
+            <DockPanel Grid.Row="2" Margin="26,10,22,14">
+                <Button x:Name="CloseButton" DockPanel.Dock="Right" Content="Close" Height="34" Padding="28,0"
+                        Visibility="Collapsed" Style="{StaticResource SecondaryButton}" Click="Close_Click"/>
+                <Button x:Name="ForceButton" DockPanel.Dock="Right" Content="Force stop" Height="34" Padding="16,0"
+                        Margin="8,0,0,0" Style="{StaticResource SecondaryButton}" Click="Force_Click"/>
+                <Button x:Name="StopButton" DockPanel.Dock="Right" Content="Stop after this app" Height="34" Padding="16,0"
+                        Style="{StaticResource SecondaryButton}" Click="StopAfter_Click"/>
+                <TextBlock Text="Files are the ones changing in the program folders while this runs." Foreground="#77777F"
+                           FontSize="11.5" VerticalAlignment="Center" Margin="0,0,16,0" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+        </Grid>
+
+        <!-- ===== Hidden: a small bar in the corner brings the screen back ===== -->
+        <Button x:Name="Mini" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                Margin="0,0,0,2" Width="360" Cursor="Hand" Click="Mini_Click" ToolTip="Show the installation">
+            <Button.Template>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="#F2101013" BorderBrush="#40FFFFFF" BorderThickness="1" CornerRadius="10"
+                            Padding="14,3,14,4">
+                        <ContentPresenter/>
+                    </Border>
+                </ControlTemplate>
+            </Button.Template>
+            <StackPanel Width="330">
+                <DockPanel>
+                    <TextBlock x:Name="MiniAmount" DockPanel.Dock="Right" Foreground="White" Margin="8,0,0,0"/>
+                    <TextBlock x:Name="MiniText" Foreground="White" TextTrimming="CharacterEllipsis"/>
+                </DockPanel>
+                <Border x:Name="MiniTrack" Style="{StaticResource Track}" Width="330" Height="3" Margin="0,2,0,0">
+                    <Border x:Name="MiniFill" CornerRadius="2" Background="#3BA3FF" HorizontalAlignment="Left"/>
+                </Border>
+            </StackPanel>
+        </Button>
+    </Grid>
+</UserControl>

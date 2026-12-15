@@ -127,6 +127,9 @@ internal sealed class SafetyGuard
                              || keyPath.Contains(@"\App Paths\", StringComparison.OrdinalIgnoreCase)
                              || keyPath.Contains(@"\Uninstall\", StringComparison.OrdinalIgnoreCase)
                              || Quarantine.IsOneRecordList(keyPath);
+            // Windows Installer notes every folder an app created: the value's name is the folder.
+            if (!perProgram && keyPath.EndsWith(@"\CurrentVersion\Installer\Folders", StringComparison.OrdinalIgnoreCase))
+                return CheckInstallerFolder(valueName);
             if (!perProgram) return "Windows registry value";
         }
 
@@ -148,6 +151,15 @@ internal sealed class SafetyGuard
         if (key?.GetValue(valueName) is string[] { Length: > 1 } && !Quarantine.IsOneRecordList(keyPath))
             return "This value is a list shared with other entries";
         return "";
+    }
+
+    // The note about a folder may go only if no installed app is in it, or around it.
+    private string CheckInstallerFolder(string name)
+    {
+        var folder = name.TrimEnd('\\');
+        var refusal = CheckPath(folder);
+        if (refusal.Length > 0) return refusal;
+        return _programFolders.Any(f => Under(f, folder)) ? "An installed app is inside this folder" : "";
     }
 
     private string CheckService(string location)

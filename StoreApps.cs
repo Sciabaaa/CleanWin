@@ -46,7 +46,7 @@ internal static partial class StoreApps
         var (code, output, error) = PowerShell(ListScript);
         if (code != 0) throw new IOException("Windows could not list the Store apps. " + FirstLine(error));
 
-        var packages = JsonSerializer.Deserialize<List<Package>>(output.Trim('\uFEFF', ' ', '\r', '\n')) ?? new List<Package>();
+        var packages = ReadList(output);
         var apps = new List<InstalledProgram>();
         foreach (var package in packages)
         {
@@ -54,6 +54,19 @@ internal static partial class StoreApps
             apps.Add(Describe(package));
         }
         return apps;
+    }
+
+    private static List<Package> ReadList(string output)
+    {
+        try
+        {
+            if (JsonSerializer.Deserialize<List<Package>>(output.Trim('\uFEFF', ' ', '\r', '\n')) is { } list) return list;
+        }
+        catch (JsonException)
+        {
+            // Said below.
+        }
+        throw new IOException("Windows did not return the list of apps. Restart the PC and try again.");
     }
 
     private static InstalledProgram Describe(Package package)

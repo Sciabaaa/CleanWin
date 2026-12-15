@@ -42,6 +42,7 @@ public partial class ResultWindow : Window
     private bool _expert;
     private bool _busy;
     private bool _removedSomething;
+    private bool _ticking; // many boxes are being ticked at once
 
     private ResultWindow(InstalledProgram p, List<Residue> residues, bool expert,
                          IReadOnlyDictionary<string, string>? owners)
@@ -58,7 +59,7 @@ public partial class ResultWindow : Window
             var row = new ResidueRow { Item = r, Owner = owner, CanRemove = refusal.Length == 0, Note = refusal };
             // Only what certainly belongs to the program is ticked in advance.
             row.IsSelected = row.CanRemove && r.Risk == 1 && !r.PersonalData && !p.IsProtected;
-            row.PropertyChanged += (_, _) => UpdateRemoveButton();
+            row.PropertyChanged += (_, _) => { if (!_ticking) UpdateRemoveButton(); };
             _rows.Add(row);
         }
 
@@ -112,7 +113,10 @@ public partial class ResultWindow : Window
         SubtitleText.Text = _rows.Count == 0
             ? (_removedSomething ? "All leftovers were removed." : "No leftovers were found.")
             : Words.Count(_rows.Count, "leftover", "leftovers")
-              + ". Tick what you want to remove: it goes to the Safe Vault for " + Quarantine.Days + " days.";
+              + ". Tick what you want to remove: it goes to the Safe Vault for " + Quarantine.Days + " days."
+              + (_rows.Count(r => !r.CanRemove) is > 0 and var kept
+                  ? " " + Words.Count(kept, "is", "are").Replace(" ", " of them ") + " protected: the line says why."
+                  : "");
 
         ResiduesGrid.ItemsSource = visible;
         ResiduesGrid.Visibility = visible.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -125,6 +129,18 @@ public partial class ResultWindow : Window
         UpdateRemoveButton();
     }
 
+    // Ticks everything on screen that can be removed; pressed again, unticks it.
+    private void SelectAll_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy) return;
+        var rows = Visible().Where(r => r.CanRemove).ToList();
+        var tick = rows.Any(r => !r.IsSelected);
+        _ticking = true;
+        foreach (var row in rows) row.IsSelected = tick;
+        _ticking = false;
+        UpdateRemoveButton();
+    }
+
     private void UpdateRemoveButton()
     {
         if (RemoveButton is null || ResiduesGrid is null || PermanentBox is null) return;
@@ -133,6 +149,9 @@ public partial class ResultWindow : Window
         RemoveButton.IsEnabled = !_busy && chosen.Count > 0;
         RemoveButton.Content = chosen.Count == 0 ? "Remove selected" : "Remove " + chosen.Count + " selected";
         PermanentBox.Visibility = chosen.Any(r => r.Item.PersonalData) ? Visibility.Visible : Visibility.Collapsed;
+        var removable = Visible().Where(r => r.CanRemove).ToList();
+        SelectAllButton.Visibility = removable.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        SelectAllButton.Content = removable.All(r => r.IsSelected) ? "Clear selection" : "Select all";
     }
 
     private async void Remove_Click(object sender, RoutedEventArgs e)

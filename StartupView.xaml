@@ -46,14 +46,20 @@
                     <StackPanel Orientation="Horizontal">
                         <RadioButton x:Name="TabApps" Content="Apps" GroupName="StartupTab" IsChecked="True"
                                      Style="{StaticResource Segment}" Checked="Tab_Checked"/>
-                        <RadioButton x:Name="TabServices" Content="Services" GroupName="StartupTab"
-                                     Style="{StaticResource Segment}" Checked="Tab_Checked"/>
+                        <RadioButton x:Name="TabServices" GroupName="StartupTab" ToolTipService.ShowOnDisabled="True"
+                                     Style="{StaticResource Segment}" Checked="Tab_Checked">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="ServicesLabel" Text="Services"/>
+                                <TextBlock x:Name="ServicesLock" Text="&#xE72E;" FontFamily="{StaticResource IconFont}"
+                                           FontSize="11" Margin="6,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                            </StackPanel>
+                        </RadioButton>
                     </StackPanel>
                 </DockPanel>
 
                 <Grid Grid.Row="2">
                     <DataGrid x:Name="ItemsGrid" Style="{StaticResource DarkGrid}" RowHeight="54"
-                              SelectionMode="Extended" CanUserSortColumns="False"
+                              SelectionMode="Extended" CanUserSortColumns="False" IsSynchronizedWithCurrentItem="False"
                               SelectionChanged="ItemsGrid_SelectionChanged">
                         <DataGrid.Columns>
                             <DataGridTemplateColumn Header="On" Width="56">
@@ -116,7 +122,7 @@
                     </DataGrid>
 
                     <TextBlock x:Name="EmptyText" Foreground="{StaticResource MutedBrush}" FontSize="15"
-                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24,0" TextWrapping="Wrap" TextAlignment="Center"/>
                 </Grid>
             </Grid>
         </Border>

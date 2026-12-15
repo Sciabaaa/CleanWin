@@ -1,0 +1,233 @@
+<UserControl x:Class="CleanUninstaller.PrivacyView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <UserControl.Resources>
+        <Style x:Key="PresetCard" TargetType="Border">
+            <Setter Property="Background" Value="#F4F4F5"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="16,12"/>
+            <Setter Property="Margin" Value="0,0,10,0"/>
+        </Style>
+        <Style x:Key="PresetTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="PresetText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="#555555"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,6,0,10"/>
+        </Style>
+        <Style x:Key="Dot" TargetType="Ellipse">
+            <Setter Property="Width" Value="10"/>
+            <Setter Property="Height" Value="10"/>
+            <Setter Property="Margin" Value="0,0,4,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Border Style="{StaticResource CardShadow}"/>
+        <Border Style="{StaticResource Card}">
+            <Grid Margin="12,18,12,10">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Margin="8,0,8,12">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Privacy" FontSize="24" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="StatusText" Foreground="{StaticResource MutedBrush}" Margin="12,0,0,5"
+                                   VerticalAlignment="Bottom"/>
+                    </StackPanel>
+                    <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"
+                               Text="Switch on a protection to limit what Windows and Edge collect and suggest. Switch it off to put things back as they were."/>
+                </StackPanel>
+
+                <!-- ===== Presets ===== -->
+                <UniformGrid Grid.Row="1" Rows="1" Margin="8,0,-2,12">
+                    <Border Style="{StaticResource PresetCard}">
+                        <DockPanel>
+                            <Button x:Name="SafeButton" DockPanel.Dock="Bottom" Height="32"
+                                    Style="{StaticResource SecondaryButton}" Padding="12,0" Click="Preset_Click"/>
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Style="{StaticResource Dot}" Fill="#1E6B2A"/>
+                                    <TextBlock Text="Essential" Style="{StaticResource PresetTitle}" Margin="4,0,0,0"/>
+                                    <TextBlock x:Name="SafeCount" Margin="10,0,0,0" VerticalAlignment="Center"
+                                               FontSize="12" Foreground="{StaticResource MutedBrush}"/>
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource PresetText}"
+                                           Text="Ads, suggestions and data sharing. Nothing you use stops working."/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource PresetCard}">
+                        <DockPanel>
+                            <Button x:Name="BalancedButton" DockPanel.Dock="Bottom" Height="32"
+                                    Style="{StaticResource SecondaryButton}" Padding="12,0" Click="Preset_Click"/>
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Style="{StaticResource Dot}" Fill="#1E6B2A"/>
+                                    <Ellipse Style="{StaticResource Dot}" Fill="#E0B000"/>
+                                    <TextBlock Text="Balanced" Style="{StaticResource PresetTitle}" Margin="4,0,0,0"/>
+                                    <TextBlock x:Name="BalancedCount" Margin="10,0,0,0" VerticalAlignment="Center"
+                                               FontSize="12" Foreground="{StaticResource MutedBrush}"/>
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource PresetText}"
+                                           Text="Also telemetry services and web search. A few extras may stop working."/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource PresetCard}">
+                        <DockPanel>
+                            <Button x:Name="StrictButton" DockPanel.Dock="Bottom" Height="32"
+                                    Style="{StaticResource SecondaryButton}" Padding="12,0" Click="Preset_Click"/>
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Style="{StaticResource Dot}" Fill="#1E6B2A"/>
+                                    <Ellipse Style="{StaticResource Dot}" Fill="#E0B000"/>
+                                    <Ellipse Style="{StaticResource Dot}" Fill="#A4262C"/>
+                                    <TextBlock Text="Strict" Style="{StaticResource PresetTitle}" Margin="4,0,0,0"/>
+                                    <TextBlock x:Name="StrictCount" Margin="10,0,0,0" VerticalAlignment="Center"
+                                               FontSize="12" Foreground="{StaticResource MutedBrush}"/>
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource PresetText}"
+                                           Text="Everything, location and Find my device included. For those who know they do not need them."/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </UniformGrid>
+
+                <!-- ===== Search and groups ===== -->
+                <StackPanel Grid.Row="2" Margin="8,0,8,6">
+                    <TextBox x:Name="SearchBox" Height="38" Style="{StaticResource SearchBoxStyle}"
+                             Tag="Search a protection" TextChanged="SearchBox_TextChanged"/>
+                    <WrapPanel x:Name="Chips" Margin="0,10,0,0"/>
+                </StackPanel>
+
+                <Grid Grid.Row="3">
+                    <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl x:Name="GroupList" Margin="8,0,8,0" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,8,0,4">
+                                        <DockPanel Margin="0,0,0,8">
+                                            <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding CountText}" FontSize="12" Margin="10,0,0,1"
+                                                       VerticalAlignment="Bottom"
+                                                       Foreground="{StaticResource MutedBrush}"/>
+                                            <Border Style="{StaticResource Divider}" Height="1" Background="#ECECEF"
+                                                    Margin="12,1,0,0" VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                        <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border BorderBrush="#E4E4E7" BorderThickness="1" CornerRadius="12"
+                                                            Padding="16,11" Margin="0,0,0,8">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <Grid Width="20" Margin="0,0,14,0" Background="Transparent"
+                                                                  ToolTip="{Binding RiskText}">
+                                                                <Ellipse Width="14" Height="14"
+                                                                         Fill="{Binding RiskColor}"/>
+                                                            </Grid>
+                                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Name}" FontSize="14"
+                                                                           FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                                <TextBlock Text="{Binding Description}" FontSize="12"
+                                                                           Margin="0,3,0,0" TextWrapping="Wrap"
+                                                                           Foreground="{StaticResource MutedBrush}"/>
+                                                                <TextBlock Text="{Binding Effect}" FontSize="12"
+                                                                           Margin="0,3,0,0" TextWrapping="Wrap"
+                                                                           Foreground="{Binding EffectColor}"
+                                                                           Visibility="{Binding EffectVisibility}"/>
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="2" Orientation="Horizontal"
+                                                                        Margin="20,0,18,0" VerticalAlignment="Center">
+                                                                <Border Background="#F4F4F5" CornerRadius="6"
+                                                                        Padding="8,3" Margin="0,0,12,0"
+                                                                        VerticalAlignment="Center"
+                                                                        Visibility="{Binding ChangedVisibility}"
+                                                                        ToolTip="CleanWin changed this and remembers how it was">
+                                                                    <TextBlock Text="Set by CleanWin" FontSize="11"
+                                                                               Foreground="{StaticResource MutedBrush}"/>
+                                                                </Border>
+                                                                <TextBlock Text="&#xE72E;" FontSize="13" Margin="0,0,12,0"
+                                                                           FontFamily="{StaticResource IconFont}"
+                                                                           VerticalAlignment="Center"
+                                                                           Foreground="{StaticResource MutedBrush}"
+                                                                           Visibility="{Binding LockVisibility}"
+                                                                           ToolTip="Expert mode only"/>
+                                                                <Grid Background="Transparent" Width="24" Height="24">
+                                                                    <Grid.ToolTip>
+                                                                        <ToolTip MaxWidth="640">
+                                                                            <StackPanel>
+                                                                                <TextBlock Text="What it changes"
+                                                                                           FontWeight="SemiBold"
+                                                                                           Margin="0,0,0,4"/>
+                                                                                <TextBlock Text="{Binding Details}"
+                                                                                           TextWrapping="Wrap"
+                                                                                           FontSize="11.5"/>
+                                                                            </StackPanel>
+                                                                        </ToolTip>
+                                                                    </Grid.ToolTip>
+                                                                    <TextBlock Text="&#xE946;" FontSize="15"
+                                                                               FontFamily="{StaticResource IconFont}"
+                                                                               HorizontalAlignment="Center"
+                                                                               VerticalAlignment="Center"
+                                                                               Foreground="{StaticResource MutedBrush}"/>
+                                                                </Grid>
+                                                            </StackPanel>
+                                                            <CheckBox Grid.Column="3" Style="{StaticResource Switch}"
+                                                                      VerticalAlignment="Center"
+                                                                      IsChecked="{Binding IsOn, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                      IsEnabled="{Binding CanSwitch}"
+                                                                      ToolTip="{Binding SwitchToolTip}"
+                                                                      ToolTipService.ShowOnDisabled="True"
+                                                                      Click="Switch_Click"/>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <TextBlock x:Name="EmptyText" Foreground="{StaticResource MutedBrush}" FontSize="15"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24,0" TextWrapping="Wrap" TextAlignment="Center"/>
+                </Grid>
+
+                <!-- ===== Bottom ===== -->
+                <DockPanel Grid.Row="4" Margin="8,12,8,4">
+                    <Button x:Name="UndoButton" DockPanel.Dock="Left" Height="34" Padding="16,0"
+                            Style="{StaticResource SecondaryButton}" Click="Undo_Click"
+                            ToolTip="Puts back everything that was changed from this page"/>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse Style="{StaticResource Dot}" Fill="#1E6B2A"/>
+                        <TextBlock Text="Safe" Margin="2,0,14,0" Foreground="{StaticResource MutedBrush}"/>
+                        <Ellipse Style="{StaticResource Dot}" Fill="#E0B000"/>
+                        <TextBlock Text="Check" Margin="2,0,14,0" Foreground="{StaticResource MutedBrush}"/>
+                        <Ellipse Style="{StaticResource Dot}" Fill="#A4262C"/>
+                        <TextBlock Text="Careful" Margin="2,0,0,0" Foreground="{StaticResource MutedBrush}"/>
+                    </StackPanel>
+                    <TextBlock x:Name="RestartText" Margin="14,0,14,0" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" Foreground="{StaticResource MutedBrush}"/>
+                </DockPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

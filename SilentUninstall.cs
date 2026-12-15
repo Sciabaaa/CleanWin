@@ -5,8 +5,8 @@ using System.Text.RegularExpressions;
 
 namespace CleanUninstaller;
 
-// How to run an app's own uninstaller without questions. Used only when several apps are removed
-// together. Only well-known ways are used: when none applies, the uninstaller runs normally.
+// How to run an app's own uninstaller without questions and without windows, so that CleanWin's
+// own screen shows the removal. Only well-known ways are used: otherwise it runs normally.
 internal static class SilentUninstall
 {
     // null: this app cannot be uninstalled without asking.
@@ -18,6 +18,7 @@ internal static class SilentUninstall
         if (p.QuietCommand.Length > 0)
         {
             var (quietExe, quietArgs) = UninstallRunner.Split(p.QuietCommand);
+            if (IsMsiexec(quietExe) && Msi(quietArgs) is { } msi) return (quietExe, msi);
             if (quietExe.Length > 0 && (!Path.IsPathFullyQualified(quietExe) || File.Exists(quietExe)))
                 return (quietExe, quietArgs.Replace("/I{", "/X{", StringComparison.OrdinalIgnoreCase));
         }
@@ -28,23 +29,28 @@ internal static class SilentUninstall
         try { name = Path.GetFileName(exe); }
         catch { return null; }
 
-        // 2. Windows Installer: a progress bar, no questions, no restart.
-        if (name.Equals("msiexec.exe", StringComparison.OrdinalIgnoreCase)
-            || name.Equals("msiexec", StringComparison.OrdinalIgnoreCase))
-        {
-            var code = Regex.Match(args, @"\{[0-9A-Fa-f\-]{36}\}");
-            return code.Success ? (exe, "/X" + code.Value + " /passive /norestart") : null;
-        }
+        // 2. Windows Installer: nothing on screen, no restart.
+        if (IsMsiexec(exe)) return Msi(args) is { } quiet ? (exe, quiet) : null;
 
         if (!File.Exists(exe)) return null;
 
         // 3. Inno Setup.
         if (p.KeyName.EndsWith("_is1", StringComparison.OrdinalIgnoreCase)
             && Regex.IsMatch(name, @"^unins\d{3}\.exe$", RegexOptions.IgnoreCase))
-            return (exe, (args + " /SILENT /SUPPRESSMSGBOXES /NORESTART").Trim());
+            return (exe, (args + " /VERYSILENT /SUPPRESSMSGBOXES /NORESTART").Trim());
 
         // 4. NSIS.
         return IsNsis(exe) ? (exe, ("/S " + args).Trim()) : null;
+    }
+
+    private static bool IsMsiexec(string exe) =>
+        exe.EndsWith("msiexec.exe", StringComparison.OrdinalIgnoreCase)
+        || exe.EndsWith("msiexec", StringComparison.OrdinalIgnoreCase);
+
+    private static string? Msi(string args)
+    {
+        var code = Regex.Match(args, @"\{[0-9A-Fa-f\-]{36}\}");
+        return code.Success ? "/X" + code.Value + " /qn /norestart" : null;
     }
 
     private static bool IsNsis(string exe)

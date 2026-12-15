@@ -19,7 +19,7 @@
 
                 <StackPanel Margin="8,0,8,10">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Search files" FontSize="24" FontWeight="SemiBold"/>
+                        <TextBlock Text="Find Files" FontSize="24" FontWeight="SemiBold"/>
                         <TextBlock x:Name="StatusText" Foreground="{StaticResource MutedBrush}"
                                    Margin="12,0,0,5" VerticalAlignment="Bottom"/>
                     </StackPanel>
@@ -89,7 +89,7 @@
                     </DataGrid>
 
                     <TextBlock x:Name="EmptyText" Foreground="{StaticResource MutedBrush}" FontSize="15"
-                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24,0" TextWrapping="Wrap" TextAlignment="Center"/>
                 </Grid>
             </Grid>
         </Border>

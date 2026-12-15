@@ -13,6 +13,9 @@ public partial class TempView : UserControl
     private List<TempCategory> _items = new();
     private bool _busy;
 
+    // Set by the main window: false while an uninstall is running.
+    public Func<bool>? CanStart { get; set; }
+
     private Window? Host => Window.GetWindow(this);
 
     public TempView()
@@ -86,10 +89,23 @@ public partial class TempView : UserControl
     private async void Clean_Click(object sender, RoutedEventArgs e)
     {
         if (_busy) return;
+        if (WingetEngine.Busy)
+        {
+            ThemedDialog.Notify(Host, "Apps are being installed",
+                "Wait until Install & Update has finished: cleaning now could remove the installers it is using.", DialogKind.Info);
+            return;
+        }
         if (RepairEngine.Busy)
         {
-            ThemedDialog.Notify(Host, "System Repair is running",
+            ThemedDialog.Notify(Host, "Repair is running",
                 "Wait until the check is finished: cleaning now could remove the logs it is writing.", DialogKind.Info);
+            return;
+        }
+        if (CanStart is not null && !CanStart())
+        {
+            ThemedDialog.Notify(Host, "Please wait",
+                "An uninstall is still running, and its uninstaller may be using temporary files. Try again when it has finished.",
+                DialogKind.Info);
             return;
         }
         var chosen = _items.Where(i => i.Selected).ToList();
@@ -134,6 +150,6 @@ public partial class TempView : UserControl
         var text = TempCleaner.Format(freed) + " freed.";
         if (skipped > 0) text += "\n\n" + Words.Count(skipped, "item was", "items were")
             + " left because " + (skipped == 1 ? "it is" : "they are") + " in use or protected. Close the apps and clean again if you want.";
-        ThemedDialog.Notify(Host, "Temp files cleaned", text, DialogKind.Success);
+        ThemedDialog.Notify(Host, "Cleanup finished", text, DialogKind.Success);
     }
 }

@@ -107,7 +107,7 @@ internal static class TempCleaner
                 new TempSpec(P(roaming, "discord", "Cache")), new TempSpec(P(roaming, "discord", "Code Cache")),
                 new TempSpec(P(roaming, "discord", "GPUCache")),
                 new TempSpec(P(local, "Steam", "htmlcache")),
-                new TempSpec(P(local, "Spotify", "Data")), new TempSpec(P(local, "Spotify", "Storage")),
+                new TempSpec(P(local, "Spotify", "Data")), // not "Storage": the offline songs are there
                 new TempSpec(P(roaming, "Microsoft", "Teams", "Cache")),
                 new TempSpec(P(roaming, "Slack", "Cache")), new TempSpec(P(roaming, "Slack", "Code Cache"))),
             Make("Windows Update downloads", "Update files already installed. Windows downloads again what it needs.", 2,
@@ -216,6 +216,13 @@ internal static class TempCleaner
         category.Scanned = true;
     }
 
+    // .NET unpacks some of CleanWin's own files in the Temp folder and needs them while it runs.
+    private static readonly string OwnFiles = Path.Combine(Path.GetTempPath(), ".net", "CleanWin");
+
+    private static bool IsOwn(string path) =>
+        path.Equals(OwnFiles, StringComparison.OrdinalIgnoreCase)
+        || path.StartsWith(OwnFiles + @"\", StringComparison.OrdinalIgnoreCase);
+
     private static IEnumerable<string> FilesOf(TempSpec spec)
     {
         if (!Directory.Exists(spec.Dir)) yield break;
@@ -233,7 +240,8 @@ internal static class TempCleaner
             {
                 continue;
             }
-            foreach (var file in files) yield return file;
+            foreach (var file in files)
+                if (!IsOwn(file)) yield return file;
         }
     }
 
@@ -316,6 +324,7 @@ internal static class TempCleaner
 
         foreach (var entry in entries)
         {
+            if (IsOwn(entry)) continue;
             try
             {
                 var attributes = File.GetAttributes(entry);

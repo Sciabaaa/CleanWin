@@ -154,7 +154,7 @@ public static partial class ResidueScanner
         if (root.Length > 0 && Directory.Exists(root))
         {
             var count = CountFiles(root, 5000);
-            var text = count >= 5000 ? "5000+ files" : count + " files";
+            var text = count >= 5000 ? "5000+ files" : Words.Count(count, "file", "files");
             if (folder.IsExclusive)
                 c.Add(ResidueKind.Folder, root, "Install folder of the app still exists (" + text + ")", 1,
                     personal: HoldsPersonalFiles(root));

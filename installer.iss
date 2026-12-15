@@ -4,7 +4,7 @@
 [Setup]
 AppId={{7B2E6C41-3D9A-4F57-9C2B-5A1E8D0F4B93}
 AppName=CleanWin
-AppVersion=1.7.0
+AppVersion=1.8.0
 AppPublisher=CleanWin
 DefaultDirName={autopf}\CleanWin
 DisableDirPage=yes

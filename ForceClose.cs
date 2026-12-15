@@ -11,7 +11,7 @@ namespace CleanUninstaller;
 // is INSIDE the app's own folder are closed, never anything else.
 internal static class ForceClose
 {
-    // The app is closed with everything it started. Returns how many processes were closed.
+    // Every process running from the app's own folder is closed. Returns how many were closed.
     public static int For(InstalledProgram p, IReadOnlyList<InstalledProgram> all)
     {
         try
@@ -79,7 +79,8 @@ internal static class ForceClose
                 if (file.Contains("unins", StringComparison.OrdinalIgnoreCase)
                     || file.Contains("uninst", StringComparison.OrdinalIgnoreCase)) continue;
 
-                process.Kill(entireProcessTree: true);
+                // Only this one: what the app started from elsewhere (a browser, a document) stays open.
+                process.Kill();
                 closed.Add(process);
             }
             catch
